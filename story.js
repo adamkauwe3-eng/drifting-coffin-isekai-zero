@@ -353,14 +353,14 @@ const FIXED = {
 
 // How each area looks, by its number. Goes to the narrator with every turn.
 const LOOK = {
-  1: "Narrow, lived-in, dim storm lighting. Personal effects in the halls. What it has plenty of to fight with: furniture, locker doors, gym equipment, kitchen tools.",
-  2: "Clean, quiet, professional. Every screen is on standby. It has very little to fight with: chairs, consoles, a fire extinguisher.",
-  3: "Cheap comfort. Carpet, soft panels, doors left open. What it has plenty of to fight with: trays, cutlery, luggage, seat frames.",
-  4: "Small, bright, badly overrun. Built for minor injuries. What it has plenty of to fight with: poles, trolleys, trays, gas cylinders.",
-  5: "Loud, hot, heavy. Machinery on both sides and grating underfoot. What it has plenty of to fight with: pipes, wrenches, chains, hot and live machinery.",
-  6: "Huge, cold, echoing. Containers, chains and long sight lines. What it has plenty of to fight with: straps, chains, pallets, stacked containers, loaders.",
-  7: "Prefab walls inside a cargo hold. Too clean, and clearly temporary. What it has plenty of to fight with: prefab panels, lab glass, equipment racks.",
-  8: "Open, exposed, high ceiling. The way out is in plain sight. What it has plenty of to fight with: tow bars, tie-downs, ground equipment.",
+  1: "Crew Habitation: where the crew live and sleep. Narrow, lived-in, dim storm lighting. Personal effects in the halls. What it has plenty of to fight with: furniture, locker doors, gym equipment, kitchen tools.",
+  2: "Command: the command deck, where the ship is run from. Clean, quiet, professional. Every screen is on standby. It has very little to fight with: chairs, consoles, a fire extinguisher.",
+  3: "Passenger Accommodations: cabins and common rooms for the paying passengers. Cheap comfort. Carpet, soft panels, doors left open. What it has plenty of to fight with: trays, cutlery, luggage, seat frames.",
+  4: "Medical: the ship's small infirmary. Small, bright, badly overrun. Built for minor injuries. What it has plenty of to fight with: poles, trolleys, trays, gas cylinders.",
+  5: "Engineering: the reactor, the power and the machinery that keeps the ship running. Loud, hot, heavy. Machinery on both sides and grating underfoot. What it has plenty of to fight with: pipes, wrenches, chains, hot and live machinery.",
+  6: "Commercial Cargo: the freight the ship is paid to carry. Huge, cold, echoing. Containers, chains and long sight lines. What it has plenty of to fight with: straps, chains, pallets, stacked containers, loaders.",
+  7: "Restricted Military: the cargo space the military took over for its shipment. Prefab walls inside a cargo hold. Too clean, and clearly temporary. What it has plenty of to fight with: prefab panels, lab glass, equipment racks.",
+  8: "Hangar: the lifepods and the way off the ship. Open, exposed, high ceiling. The way out is in plain sight. What it has plenty of to fight with: tow bars, tie-downs, ground equipment.",
   9: "Open space, no sound and nothing overhead. The ship looks dead from here. The player is sealed in a suit that holds air: the space walk suit, or military armor with the sealed helmet on, which only has a few minutes of it.",
   hall: "Long, narrow and straight, with windows down one side looking out into space. The storm lighting barely reaches the middle. No cover.",
 };
@@ -390,7 +390,8 @@ Ships at risk of piracy have a hardened room where the crew shelters if the vess
 This is kept general on purpose. Make each person up as they come, at random, and no two alike.
 The crew: mechanical, general hands, command staff, security, medical and cooks. Besides the crew there were commercial passengers.
 The military: every one of them is in a full combat suit, and it's always too damaged to use. So are their weapons and their equipment. Nothing taken off a soldier works.
-Science personnel: either the ship's own doctor, or members of the military.`,
+Science personnel: either the ship's own doctor, or members of the military.
+Anyone can be anywhere. Storm procedure had them in their quarters, and that was two hours ago: since then people have run, hidden and gone looking for each other. A cook can be in Engineering and a soldier in a passenger cabin.`,
   dead: `THE DEAD
 Everybody here had a life before tonight, and it's still on them. A body that's searched shows one personal thing that says who they were. It's never useful: never a key, a code, evidence or directions. On the infected it's left over from the life they had.`,
 };
