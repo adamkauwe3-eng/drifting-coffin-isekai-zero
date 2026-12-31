@@ -53,9 +53,19 @@ const Engine = (() => {
         if (share === true) { box.remove(); done(); } else { yes.disabled = false; say.textContent = "That couldn't be saved. Try again in a moment."; }
       });
       row.append(yes, btn("Exit", false, () => left(false)));
-      const list = document.createElement("ul"); list.style.cssText = "margin:0;padding-left:1.2em;max-width:32em;display:grid;gap:8px";
-      for (const t of ["It can change at any time. It may be open only until the day's testing credits are used up.", "It can be closed if people deliberately abuse the good nature and honesty of the arrangement.", "The creator can turn it on and off at will.", "If it's turned off, the front page will always be changed to say so, plainly and honestly."]) { const li = document.createElement("li"); li.textContent = t; list.append(li); }
-      box.append(head("alpha-h", "Test mode"), para("Drifting Coffin is in open testing. While it is, your turns are paid for out of the creator's own testing credits, not your Arcane."), para("This isn't offered as a right. It's a friendly, well-meant gift that's meant to be good for both sides: you get to play, and the creator gets to see how the game holds up."), list, para("In return, your runs are shared with the creator. Reading them is how the bugs get found and fixed. If that isn't for you, exit."), small, say, row);
+      const list = items => { const ul = document.createElement("ul"); ul.style.cssText = "margin:0;padding-left:1.2em;max-width:32em;display:grid;gap:8px"; for (const t of items) { const li = document.createElement("li"); li.append(t); ul.append(li); } return ul; };
+      const sub = t => { const h = document.createElement("h2"); h.textContent = t; h.style.cssText = "margin:6px 0 0;font:700 14px/1.4 'B612 Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#B8D98A"; return h; };
+      const changes = document.createElement("span"), link = document.createElement("a"); link.href = "writeup.html#changes"; link.textContent = "the list of changes"; link.style.color = "#E2EB9A";
+      changes.append("Changes can be made before they're written down. Most get written up, at the creator's leisure, in ", link, ".");
+      row.style.cssText += ";position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px 22px;background:#0b0f10;border-top:1px solid #2B3A2E";
+      box.append(head("alpha-h", "Test mode"),
+        para("Drifting Coffin is in open testing. While it is, your turns are paid for out of the creator's own testing credits, not your Arcane."),
+        para("This isn't offered as a right. It's a friendly, well-meant gift that's meant to be good for both sides: you get to play, and the creator gets to see how the game holds up."),
+        list(["It can change at any time. It may be open only until the day's testing credits are used up.", "It can be closed if people deliberately abuse the good nature and honesty of the arrangement.", "The creator can turn it on and off at will.", "If it's turned off, the front page will always be changed to say so, plainly and honestly."]),
+        sub("It's an alpha"),
+        list(["The game is always being evaluated and fixed. That can mean losing saved data.", changes, "The creator has complete creative control.", "The app has a block feature, and it can be used to block disruptive players completely.", "The creator will always approach people respectfully, and is under no obligation to kowtow to anyone."]),
+        sub("Your runs are shared"),
+        para("In return, your runs are shared with the creator. Reading them is how the bugs get found and fixed. If that isn't for you, exit."), small, say, row);
       document.body.append(box); yes.focus();
     });
   }
