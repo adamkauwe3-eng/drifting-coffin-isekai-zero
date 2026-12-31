@@ -410,7 +410,7 @@ svg .reg{font-family:var(--logo);font-weight:400;text-anchor:start}
 #cast img{flex:0 1 auto;height:calc(var(--tall,78)*1dvh);max-width:92vw;object-fit:contain;object-position:bottom;margin-inline:-3vw;animation:arrive .6s}@keyframes arrive{from{opacity:0}}
 #veil{position:absolute;inset:0;background:var(--bg);opacity:var(--veil,.84);transition:opacity .45s}.viewing #veil{opacity:0}
 #top,#log,#ask{transition:opacity .45s}.viewing :is(#top,#log,#ask){opacity:.1}
-#keys2{display:flex;gap:8px}
+#keys2{display:flex;gap:8px;align-items:center}#spent{margin-left:auto;min-width:0;text-align:right;font:700 13px/1.25 var(--mono);color:var(--green);letter-spacing:.04em;white-space:nowrap}#spent small{display:block;font-weight:400;font-size:10px;letter-spacing:.12em;opacity:.75}
 #unview{position:fixed;inset:0;z-index:3;border:0;display:flex;flex-direction:column;gap:10px;justify-content:flex-end;align-items:center;touch-action:none;cursor:grab;padding:0 0 calc(22px + env(safe-area-inset-bottom,0px))}#unview:focus-visible{outline:0}
 #pan{padding:5px 10px;font-size:13px;background:#090E0Bcc;color:var(--text)}
 #unview span{padding:14px 20px;border:1px solid var(--hot);border-radius:2px;background:#090E0Be6}#unview:focus-visible span{outline:2px solid var(--hot);outline-offset:2px}
@@ -433,7 +433,7 @@ svg .reg{font-family:var(--logo);font-weight:400;text-anchor:start}
 <main id="play">
   <div id="scene" aria-hidden="true"><div id="backs"></div><div id="cast"></div><div id="veil"></div></div>
   <div id="top">
-    <div class="unit crt" id="loc"><div><p id="where"></p><p id="deck"></p><p id="spot"></p></div><div id="keys2"><button id="to-menu">Menu</button><button id="to-view" hidden>View</button></div></div>
+    <div class="unit crt" id="loc"><div><p id="where"></p><p id="deck"></p><p id="spot"></p></div><div id="keys2"><button id="to-menu">Menu</button><button id="to-view" hidden>View</button><p id="spent" hidden></p></div></div>
     <div class="unit crt mini" id="map-box" role="button" tabindex="0">
       <div id="pane"><svg id="map" aria-hidden="true"></svg></div>
       <span class="rim fore">F<i>ORE</i></span><span class="rim aft">A<i>FT</i></span><span class="rim port">P<i>ORT</i></span><span class="rim starboard">S<i>TARBOARD</i></span>
@@ -661,7 +661,14 @@ const fit = new ResizeObserver(() => V && frame(true)); fit.observe($("pane"));
 const ICON = { Health: "M1 8.5h3l2-5 3 9.5 2-4.500h4", Magazine: "M5 1.500h6v10l-1.500 3h-3L5 11.500zM5 5h6M5 8h6", Keys: "M1.500 4h13v8h-13zM5 4v8M8 8h4", Companion: "M8 2a2.700 2.700 0 1 1 0 5.400A2.700 2.700 0 0 1 8 2zM3 14.500V13a5 5 0 0 1 10 0v1.500" };
 const AMMO = ["Empty", "Very Low", "Low", "Half", "Used", "Full"], big = t => t[0].toUpperCase() + t.slice(1);
 const hurtBy = h => h === "Critical" || h === "Dead" ? "crit" : h === "Injured" ? "warn" : "";
+// What this run has cost so far, beside Menu and View. Only where a turn is paid for in Arcane.
+function spentNow() {
+  const el = $("spent"); el.hidden = !Connect.inside; if (!Connect.inside) return; const r = Engine.run?.spent || { arcane: 0 };
+  const n = r.arcane || 0, shown = n >= 100 ? Math.round(n) : n >= 10 ? n.toFixed(1) : n.toFixed(2);
+  el.innerHTML = "<small>ARCANE SPENT</small>"; el.append(shown); el.setAttribute("aria-label", `${shown} Arcane spent this run`);
+}
 function status() {
+  spentNow();
   const v = V, two = n => String(n).padStart(2, "0"), P = v.place, al = v.along;
   signs = [`M17 \u2014 ${P.name}`, `Deck ${P.decks.map(two).join("\u2013")} / ${P.area}`]; $("where").textContent = signs[0]; $("deck").textContent = signs[1]; $("spot").textContent = v.spot ? v.spot[0].toUpperCase() + v.spot.slice(1) : "";
   for (const w in WAY) document.querySelector(".rim." + w).classList.toggle("now", w === v.face);
