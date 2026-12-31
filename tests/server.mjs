@@ -1,6 +1,6 @@
 // Plays the server's turn function with a stand-in database, memory and model, the way the platform would call it.
 // Run with: node tests/server.mjs    It should end with "bad 0".
-import { open, begin, turn, onPlayerDelete } from "../backend/index.js";
+import { open, begin, turn, options, choose, onPlayerDelete } from "../backend/index.js";
 let bad = 0; const ok = (name, yes, got) => { if (!yes) { bad++; console.log("BAD ", name, JSON.stringify(got)?.slice(0, 300)); } };
 const rows = new Map(), mem = new Map(), calls = [];
 const db = {
@@ -13,16 +13,21 @@ const refuse = (message, reason) => Object.assign(new Error(message), { code: "r
 let allowance = Infinity;
 const reply = body => {
   const sys = body.messages[0].content;
-  if (/^You turn one move/.test(sys)) return JSON.stringify({ go: "", do: /search/.test(body.messages[1].content.split("\n").pop()) ? "search" : "none", level: 3, what: "look around" });
+  if (/^You turn one move/.test(sys)) return JSON.stringify({ ...(/ONE MORE FIELD/.test(sys) ? { say: "You run a hand along the bunk. A plasma rifle sits on the shelf." } : {}), go: "", do: /search/.test(body.messages[1].content.split("\n").pop()) ? "search" : "none", level: 3, what: "look around" });
   if (/^You plan places/.test(sys)) return "Here you go: " + JSON.stringify({ scene: "A cabin left in a hurry.", things: ["steel bunk bolted to the wall", "grey blanket on the deck", "tin mug on the shelf", "boots under the bunk", "locker with a dented door", "paper calendar"] });
   if (/^You keep the record/.test(sys)) return JSON.stringify({ new: [], gone: [], changed: [], taken: [], loot: [], voices: [] });
   return "You stand in your quarters. The storm lights hum.";
 };
 const ai = {
-  models: async () => ({ default: "test-model", data: [] }),
+  models: async () => ({ default: "test-model", data: [
+    { id: "test-model", kind: "text", name: "Test", pricing: { prompt: 10, completion: 40, cached: 1 }, supports: { reasoning: true, reasoning_off: true } },
+    { id: "cheap", kind: "text", name: "Cheap", pricing: { prompt: 1, completion: 4, cached: .1 }, supports: { reasoning: false } },
+    { id: "thinker", kind: "text", name: "Thinker", pricing: { prompt: 90, completion: 400, cached: 9 }, supports: { reasoning: true, reasoning_off: false } },
+    { id: "painter", kind: "image", name: "Painter" }] }),
   text: async body => {
     calls.push(body); if (allowance-- <= 0) throw Object.assign(new Error("allow more"), { code: "allowance_needed" });
-    ok("every call names a model", body.model === "test-model", body.model); ok("every call caps its answer", body.max_tokens > 0 && body.max_tokens <= 1100, body.max_tokens);
+    ok("every call names a listed text model", ["test-model", "cheap", "thinker"].includes(body.model), body.model); ok("every call caps its answer", body.max_tokens > 0 && body.max_tokens <= (body.model === "cheap" || body.reasoning_effort === "none" ? 1250 : 4100), body.max_tokens);
+    ok("thinking is off where the model allows, and given room where it doesn't", body.model === "test-model" ? body.reasoning_effort === "none" || body.max_tokens > 3000 : body.model === "cheap" ? !("reasoning_effort" in body) : body.max_tokens > 3000, [body.model, body.reasoning_effort, body.max_tokens]);
     const text = reply(body), usage = { arcane: 0.01 };
     if (!body.stream) return { choices: [{ message: { content: text } }], usage };
     const words = text.split(" ");
@@ -63,5 +68,39 @@ const ooc = await call(turn, { text: "OOC what am I carrying?", n: 2 });
 ok("an OOC question is answered", ooc.result.entry.ooc && ooc.result.entry.out.length > 0, ooc.result.entry);
 try { await call(turn, { text: "  ", n: 3 }); ok("an empty move is refused", false); } catch (e) { ok("an empty move is refused", e.reason === "empty", e.reason); }
 try { await call(turn, { text: "hello", n: 0 }, { id: "nobody" }); ok("no run, no turn", false); } catch (e) { ok("no run, no turn", e.reason === "no_run", e.reason); }
+
+// ---- the player's own models, Lite mode and the thinking switch
+const job = c => { const k = c.messages[0].content; return k.startsWith("You turn one move") ? "read" : k.startsWith("You plan places") ? "direct" : k.startsWith("You keep the record") ? "check" : "write"; };
+const opt = (await call(options)).result;
+ok("the list holds text models only, with prices", opt.models.length === 3 && opt.models.every(m => m.id && typeof m.in === "number" && typeof m.out === "number") && opt.default === "test-model", opt.models);
+ok("nothing is chosen to begin with", !opt.set.lite && !opt.set.think && Object.values(opt.set.models).every(v => v === ""), opt.set);
+try { await call(choose, { models: { write: "made-up" } }); ok("a made-up model is refused", false); } catch (e) { ok("a made-up model is refused", e.reason === "no_model", e.reason); }
+try { await call(choose, { models: { write: "painter" } }); ok("a picture model is refused", false); } catch (e) { ok("a picture model is refused", e.reason === "no_model", e.reason); }
+try { await choose({ data: { lite: true }, player: null, db, ai, memory, refuse }); ok("a guest can't choose", false); } catch (e) { ok("a guest can't choose", e.reason === "sign_in", e.reason); }
+const picked = (await call(choose, { models: { write: "thinker", read: "cheap", check: "cheap" } })).result;
+ok("a choice is kept", picked.set.models.write === "thinker" && picked.set.models.read === "cheap" && picked.set.models.direct === "" && (await call(options)).result.set.models.check === "cheap", picked.set);
+let mark = calls.length; const nb = (await call(begin, { diff: "easy", seed: "MODELS1" })).result;
+ok("the choice goes to the next ship", (await call(options)).result.set.models.write === "thinker");
+const t3 = await call(turn, { text: "I look around my quarters", n: nb.moves }), mine = calls.slice(mark);
+ok("each job runs on the model picked for it", mine.length >= 3 && mine.every(c => c.model === ({ read: "cheap", check: "cheap", write: "thinker", direct: "test-model" })[job(c)]), mine.map(c => [job(c), c.model]));
+ok("a writer that must think gets room for it and the lowest level", mine.filter(c => job(c) === "write").every(c => c.reasoning_effort === "minimal" && c.max_tokens === 4100), mine.filter(c => job(c) === "write").map(c => [c.reasoning_effort, c.max_tokens]));
+await call(choose, { models: { write: "" }, think: true }); mark = calls.length;
+await call(turn, { text: "I sit on the bunk", n: t3.result.moves });
+ok("a writer asked to think isn't told not to", calls.slice(mark).filter(c => job(c) === "write").every(c => !("reasoning_effort" in c) && c.max_tokens === 4100) && calls.slice(mark).filter(c => job(c) === "read").every(c => !("reasoning_effort" in c)), calls.slice(mark).map(c => [job(c), c.model, c.reasoning_effort, c.max_tokens]));
+
+await call(choose, { lite: true, think: false }); mark = calls.length;
+const before2 = JSON.parse(rows.get("p1").data).moves, l1 = await call(turn, { text: "I look around my quarters", n: before2 });
+ok("Lite mode is one call a turn, on the reader's model", calls.length - mark === 1 && calls[mark].model === "cheap" && /ONE MORE FIELD/.test(calls[mark].messages[0].content), calls.slice(mark).map(c => [job(c), c.model]));
+ok("Lite mode still gives a passage, and it reaches the page", l1.result.entry.out.length > 0 && l1.pieces.filter(p => p.t).map(p => p.t).join("") === l1.result.entry.out, l1.result.entry.out);
+ok("the reader's line is kept and the gear it made up is cut", /bunk/.test(l1.result.entry.out) && !/plasma/i.test(l1.result.entry.out), l1.result.entry.out);
+ok("nothing hidden in a Lite turn", !hidden(l1));
+mark = calls.length; const lo = await call(turn, { text: "OOC what am I carrying?", n: l1.result.moves });
+ok("an OOC question in Lite mode is still answered by a model", lo.result.entry.ooc && lo.result.entry.out.length > 0 && calls.length - mark === 1 && calls[mark].model === "cheap", calls.slice(mark).map(c => [job(c), c.model]));
+await call(choose, { lite: false }); mark = calls.length;
+await call(turn, { text: "I stand up", n: lo.result.moves });
+ok("turning Lite off brings the writer and checker back", ["read", "write", "check"].every(j => calls.slice(mark).some(c => job(c) === j)), calls.slice(mark).map(job));
+mem.set("models:text", { default: "test-model", list: [{ id: "test-model", name: "Test", in: 10, out: 40, cached: 1, thinks: true, off: true }] }); mark = calls.length;
+await call(turn, { text: "I wait", n: JSON.parse(rows.get("p1").data).moves });
+ok("a picked model that Isekai Zero dropped falls back to its suggestion", calls.slice(mark).every(c => c.model === "test-model"), calls.slice(mark).map(c => c.model));
 await onPlayerDelete({ player: { id: "p1" }, guest: null, db }); ok("deleting a player's data removes the run", !rows.has("p1"));
 console.log("bad", bad);

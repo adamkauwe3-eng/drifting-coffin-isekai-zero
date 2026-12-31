@@ -1,6 +1,6 @@
 // The numbers and choices of the server code, in one place.
 
-// Which model does each job. null means the one Isekai Zero suggests at the time (ai.models().default).
+// Which model does each job when the player hasn't picked one. null means the one Isekai Zero suggests at the time (ai.models().default).
 // To pin a job to a model, write its id here, exactly as ai.models() lists it.
 export const MODELS = { read: null, direct: null, write: null, check: null };
 
@@ -9,3 +9,7 @@ export const MAX_TOKENS = { read: 900, direct: 1000, write: 1100, check: 600 };
 
 // How long the suggested model is remembered before it is asked for again, in seconds.
 export const MODEL_SECONDS = 3600;
+
+// Extra room in an answer for a model that can't be told not to think, or for a writer the player asked to think first.
+// Thinking counts toward the most a call may write.
+export const THINK_ROOM = 3000;

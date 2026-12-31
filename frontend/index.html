@@ -85,7 +85,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
       <button data-open="m-new" class="late" id="go-new" hidden>New game</button>
       <button data-open="m-help" class="late" hidden>Manual</button>
       <button data-open="m-set" class="late" hidden>Settings</button>
-      <button data-open="m-link" class="late" hidden style="display:none">Connection<small id="link-now"></small></button>
+      <button data-open="m-link" class="late" hidden>Models<small id="link-now"></small></button>
       <button data-open="m-links" class="late" id="go-links" hidden>Links and credits</button>
       <button id="go-film" hidden>Watch the opening</button>
       <button id="account" hidden>Account and Arcane</button>
@@ -109,7 +109,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
   <div class="sheet" id="m-help" hidden>
     <h2>Manual</h2>
     <p id="man-where" aria-live="polite"></p>
-    <nav id="man-nav" aria-label="Manual pages"><button type="button" data-page="0">1. The game</button><button type="button" data-page="1">2. Typing a move</button><button type="button" data-page="2">3. Skill</button><button type="button" data-page="3">4. Health</button><button type="button" data-page="4">5. Weapons</button><button type="button" data-page="5">6. Things</button><button type="button" data-page="6">7. Getting around</button><button type="button" data-page="7">8. The infected</button><button type="button" data-page="8">9. People</button><button type="button" data-page="9">10. OOC</button><button type="button" data-page="10">11. Difficulty</button><button type="button" data-page="11">12. Connection</button><button type="button" data-page="12">13. Tables</button></nav>
+    <nav id="man-nav" aria-label="Manual pages"><button type="button" data-page="0">1. The game</button><button type="button" data-page="1">2. Typing a move</button><button type="button" data-page="2">3. Skill</button><button type="button" data-page="3">4. Health</button><button type="button" data-page="4">5. Weapons</button><button type="button" data-page="5">6. Things</button><button type="button" data-page="6">7. Getting around</button><button type="button" data-page="7">8. The infected</button><button type="button" data-page="8">9. People</button><button type="button" data-page="9">10. OOC</button><button type="button" data-page="10">11. Difficulty</button><button type="button" data-page="11">12. Models</button><button type="button" data-page="12">13. Tables</button></nav>
     <section class="man-page" data-page="0" hidden>
       <h3>1. The game</h3>
       <dl>
@@ -222,14 +222,13 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
       </dl>
     </section>
     <section class="man-page" data-page="11" hidden>
-      <h3>12. Connection</h3>
+      <h3>12. Models</h3>
       <dl>
-      <dt>Bring a model</dt><dd>The story needs an AI model. The Connection page sets where it comes from: OpenRouter, Tencent TokenHub or your own address.</dd>
+      <dt>Pick your models</dt><dd>The story is written by Isekai Zero's AI models. Menu, then Models, lets you pick one for each job. Each is listed with its price in Arcane.</dd>
       <dt>Full game</dt><dd>Three small calls a turn, and four when you come somewhere new. One reads your move, one writes the story and one keeps the record.</dd>
       <dt>Lite mode</dt><dd>One call a turn. Your moves are still read and graded and the fights play the same. The story is told in a few plain lines.</dd>
-      <dt>Strict story</dt><dd>Each passage is checked before you see it and written again if it hands you something the game never placed. It costs an extra call when that happens.</dd>
-      <dt>Free keys</dt><dd>A free OpenRouter key allows about 50 calls a day. That is about 16 turns of the full game, or 50 turns in Lite mode.</dd>
-      <dt>Your runs</dt><dd>Runs are saved on this device. Continue picks up the last one.</dd>
+      <dt>What it costs</dt><dd>Every call costs Arcane from your own balance. A cheap model can read your moves and keep the record while a better one writes.</dd>
+      <dt>Your run</dt><dd>Your run is kept with your Isekai Zero account. Continue picks it up on any device.</dd>
       </dl>
     </section>
     <section class="man-page" data-page="12" hidden>
@@ -316,7 +315,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
 #link-out{display:grid;gap:12px}#link-out:empty{display:none}#link-out div{padding:11px 13px;background:var(--panel);border:1px solid var(--line)}#link-out b{display:block;font:700 14px/1.4 var(--mono);color:var(--green)}#link-out .bad b{color:var(--red)}#link-out p{margin:4px 0 0;overflow-wrap:anywhere}
 </style>
   <form class="sheet" id="m-link" hidden novalidate>
-    <h2>Connection</h2>
+    <h2>Models</h2>
     <p id="link-first" hidden>Set this up before you start. An AI model writes the story, and this is where you pick one. Without it you still get the ship, the fights and the rules, told in a few plain lines.</p>
     <p id="link-say"></p>
     <fieldset><label class="choice"><input type="checkbox" id="l-lite"><span><b>Lite mode</b>One small call a turn, on one model. Your moves are still read and graded, and the ship and the fights play the same. The story is told in a few plain lines, and the writer's own additions are off. You can switch it any time.</span></label>
@@ -957,19 +956,20 @@ settings();
 
 // ---------- the connection ----------
 const JOBS = { write: "Writer", read: "Reader", direct: "Planner", check: "Checker" };
-const linkNow = () => { const c = Connect.conf; $("link-now").textContent = Connect.inside ? "Isekai Zero" : Connect.on ? c.models.write + (c.lite ? ", lite mode" : "") : Connect.picked ? (Connect.missing === "key" ? "Paste your key again" : "Not finished") : "No model yet"; };
+const linkNow = window.linkNow = () => { const c = Connect.conf; $("link-now").textContent = Connect.inside ? Connect.label() : Connect.on ? c.models.write + (c.lite ? ", lite mode" : "") : Connect.picked ? (Connect.missing === "key" ? "Paste your key again" : "Not finished") : "No model yet"; };
 const via = () => $("m-link").querySelector("[name=via]:checked")?.value || "", asks = () => $("l-lite").checked ? ["read"] : $("l-each").checked ? ["write", "read", "direct", ...($("l-check").value.trim() ? ["check"] : [])] : ["write"];
 const money = n => n < .00001 ? "under $0.00001" : "$" + (n >= 1 ? n.toFixed(2) : n >= .01 ? n.toFixed(3) : n.toFixed(5)), short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n);
 function linkUp() {                      // the form, as it was last saved
   const c = Connect.conf, r = Engine.run?.spent;
   $("link-form").style.display = Connect.inside ? "none" : "contents"; $("link-go").hidden = Connect.inside;
-  $("link-say").textContent = Connect.inside ? "This game runs on Isekai Zero's own AI models. Each turn costs Arcane from your balance, up to the allowance you give it. Account and Arcane in the menu shows what it has used." : "The game plays on your own account. Your key goes to the service you pick and nowhere else.";
+  $("link-say").textContent = Connect.inside ? "The story is written by Isekai Zero's AI models, and you pick which. Each turn costs Arcane from your balance, up to the allowance you give this game. Account and Arcane in the menu shows what it has used." : "The game plays on your own account. Your key goes to the service you pick and nowhere else.";
   for (const v of ["openrouter", "tencent", "own"]) $("v-" + v).checked = c.via === v;
   for (const v of ["intl", "us", "cn"]) $("r-" + v).checked = (c.region || "intl") === v;
   $("l-lite").checked = c.lite; $("l-strict").checked = !!c.strict; $("l-url").value = c.url; $("l-key").value = ""; $("l-keep").checked = c.keep; $("l-think").checked = c.think; $("l-each").checked = !!(c.models.read || c.models.direct || c.models.check);
   for (const j in JOBS) { $("l-" + j).value = c.models[j] || ""; $("h-" + j).replaceChildren(); }
   $("link-out").replaceChildren(); linkShow();
-  $("link-spent").textContent = r?.calls ? `This run so far: ${plural(r.calls, "call", "calls")}, ${short(r.in)} tokens in and ${short(r.out)} out${r.cost ? `, ${money(r.cost)}${r.part ? " plus what the service didn't price" : ""}` : ""}.` : "";
+  if (Connect.inside) Connect.show();
+  $("link-spent").textContent = Connect.inside ? (r?.calls ? `This run so far: ${plural(r.calls, "call", "calls")}, ${Math.round(r.arcane * 100) / 100} Arcane.` : "") : r?.calls ? `This run so far: ${plural(r.calls, "call", "calls")}, ${short(r.in)} tokens in and ${short(r.out)} out${r.cost ? `, ${money(r.cost)}${r.part ? " plus what the service didn't price" : ""}` : ""}.` : "";
 }
 function linkShow() {                    // only the parts that go with the picked service
   const v = via(), c = Connect.conf, had = v === c.via && Connect.hasKey;
