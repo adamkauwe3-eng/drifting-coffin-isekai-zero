@@ -252,10 +252,13 @@ const Game = (() => {
   const vented = (g, id) => id !== null && id !== undefined && g.vented[id] > g.turn;    // a room or long hall somebody blew open
   const carried = g => [...HELD.map(s => g[s]).filter(Boolean), ...g.small];
   const loaded = (g, id) => ITEM[id].frame ? count(g.load[id], "turn of power", "turns of power") + " left" : ITEM[id].mag ? AMMO[g.load[id]] : ITEM[id].rounds ? count(g.load[id], "left", "left") : ITEM[id].stops ? (g.load[id] ? "good for " + count(g.load[id], "more hit", "more hits") : "ruined") : "";
-  // a room has an outer wall if it sits on the edge of its area. The codex rules out these two.
-  const outer = (ship, r) => { if (r.host !== undefined) return false; const a = ship.areas[r.area]; return !/^(main concourse|coolant gallery)$/i.test(r.name) && !ship.rules.areas[r.area].empty && (r.x === a.x || r.y === a.y || r.x + r.w === a.x + a.w || r.y + r.h === a.y + a.h); };
-  // rooms a charge can open from the hull: ones the player knows of, in the areas the hull runs along
-  const walls = (ship, g) => ship.rooms.filter(r => [6, 7, 8].includes(r.area) && (g.plans || g.known.includes(r.id)) && outer(ship, r) && !vented(g, r.id));
+  // a room has an outer wall if it sits on the edge of its area, so it isn't shut in by halls on every side. The bridge always
+  // has one. The codex rules out these two.
+  const outer = (ship, r) => { if (r.host !== undefined) return false; const a = ship.areas[r.area]; return !/^(main concourse|coolant gallery)$/i.test(r.name) && !ship.rules.areas[r.area].empty && (/^bridge$/i.test(r.name) || r.x === a.x || r.y === a.y || r.x + r.w === a.x + a.w || r.y + r.h === a.y + a.h); };
+  // What a charge can open from the hull, which runs along the whole ship: any room with an outer wall, in any area, and the
+  // window side of any long hall. Only the ones the player knows of.
+  const walls = (ship, g) => ship.rooms.filter(r => (g.plans || g.known.includes(r.id)) && outer(ship, r) && !vented(g, r.id));
+  const windows = (ship, g) => Object.keys(ship.halls).filter(id => !vented(g, id) && !id.split("-").some(a => ship.rules.areas[a].empty) && (g.plans || Object.values(ship.tiles).some(t => t.hall === id && g.seen[K(t.x, t.y)])));
   const feature = r => r && r.host === undefined && FEATURE[r.name.toLowerCase()];
   const worn = (g, r) => (g.used[r.id] || 0) >= (feature(r)[0] === "heavy" ? 1 : 2);
   const has = (g, power) => g.eaten.some(k => KIND[k].boss === power);
@@ -912,6 +915,16 @@ const Game = (() => {
     }
     // From the hull, in a suit, a charge opens any room with an outer wall, whatever is locked in between.
     const hullRoom = () => { const m = /^r(\d+)$/.exec(want.target) || /^r(\d+)$/.exec(want.go), R = m && here(+m[1]); return R && walls(ship, g).includes(R) ? R : null; };
+    const hullHall = () => { const m = /^w(\d+-\d+)$/.exec(want.target) || /^w(\d+-\d+)$/.exec(want.go); return m && windows(ship, g).includes(m[1]) ? m[1] : null; };
+    function enterHall(id) {             // the same, through the window side of a long hall. They come in at the middle of it
+      ticks = Math.max(ticks, 1);
+      if (want.skill < 0) return hurt("You set it wrong. It goes off with you in front of it, and the tether is all that brings you back.", false, "blast");
+      say("The window side opens without a sound, and the hall empties out past you.");
+      sweep(null, id); g.vented[id] = 1e9; cut = false;
+      const run = Object.values(ship.tiles).filter(t => t.hall === id).sort((a, b) => a.i - b.i), at = run[Math.floor(run.length / 2)], H = ship.halls[id];
+      Object.assign(g, { room: null, x: at.x, y: at.y, hold: false }); g.trail.push(null); g.trail.push([g.x, g.y]); g.seen[K(at.x, at.y)] = 1; walked = 1;
+      say(`You pull yourself in through the hole. It's the long hall between ${areaName(ship, H.a)} and ${areaName(ship, H.b)}, and the doors at both ends have sealed${M?.with && !M.turned ? ". The Major comes in after you" : ""}.`);
+    }
     function enterHull(R) {
       ticks = Math.max(ticks, 1);
       if (want.skill < 0) return hurt("You set it wrong. It goes off with you in front of it, and the tether is all that brings you back.", false, "blast");
@@ -981,7 +994,7 @@ const Game = (() => {
           if (busyIn()) return say("They're already inside.");
           lob(id); g.hold = true; g.barred = g.turn; say("You wedge the door with it. It'll hold for a moment, and that's the end of the tool."); break;
         case "breach": {
-          if (areaHere(ship, g) === 9) { const R = hullRoom(); if (R) lob(id); return R ? enterHull(R) : say("There's no wall within reach that opens into a room you know of."); }
+          if (areaHere(ship, g) === 9) { const R = hullRoom(), H = !R && hullHall(); if (R || H) lob(id); return R ? enterHull(R) : H ? enterHall(H) : say("There's no wall within reach that opens into a room or a hall you know of."); }
           const m = /^d(-?\d+),(-?\d+)$/.exec(want.go), t = m && ship.tiles[K(+m[1], +m[2])];
           if (t && Math.abs(t.x - g.x) + Math.abs(t.y - g.y) <= 1 && t.lock && !open(g, t)) {
             if (t.lock === SEAL) return say("It isn't enough for this one. The storm seal is a slab of the hull itself.");
@@ -2082,9 +2095,9 @@ const Game = (() => {
           const seen = visible(ship, g), e = seen.find(o => o.id === want.target) || seen.sort((a, b) => away(g, a) - away(g, b))[0], id = pick("gun", e);
           if (!id) return say("You don't have a gun.");
           if (ITEM[id].vent) {
-            const R = areaHere(ship, g) === 9 && hullRoom(); ticks = Math.max(ticks, 1);
-            if (areaHere(ship, g) === 9 && !R) return say("There's no wall within reach that opens into a room you know of.");
-            if (spend(id)) { stir(14); if (R) enterHull(R); else blow(); } break;
+            const R = areaHere(ship, g) === 9 && hullRoom(), H = areaHere(ship, g) === 9 && !R && hullHall(); ticks = Math.max(ticks, 1);
+            if (areaHere(ship, g) === 9 && !R && !H) return say("There's no wall within reach that opens into a room or a hall you know of.");
+            if (spend(id)) { stir(14); if (R) enterHull(R); else if (H) enterHall(H); else blow(); } break;
           }
           if (!e && ITEM[id].fire && rotAt(ship, g)) { ticks = Math.max(ticks, 1); if (spend(id)) scorch(); break; }
           if (!e && want.cond) { ticks = Math.max(ticks, 1); return say("Nothing shows itself to be sure of, and you hold your fire."); }   // "only if it isn't one of ours": no target, no shot
@@ -2510,7 +2523,7 @@ const Game = (() => {
       ...(LOOSE[areaHere(ship, g)] ? [`Loose things around here, such as: ${LOOSE[areaHere(ship, g)]}.`] : []),
       ...(g.stuff.length ? [`Odds and ends the player is carrying: ${list(g.stuff.map(o => o.name + (g.junk[o.name] ? ` [${g.junk[o.name].std ? "standard" : "improvised"}, made by the player]` : "") + (o.big ? " (in both arms)" : "")))}.`] : []),
       ...((g.about[r ? "r" + r.id : K(g.x, g.y)] || []).length ? [`Put down here by the player: ${list(g.about[r ? "r" + r.id : K(g.x, g.y)])}.`] : []),
-      ...(areaHere(ship, g) === 9 && carried(g).some(id => id === "breach" || id === "decomp") ? [`Outer walls a charge could open from out here: ${walls(ship, g).slice(0, 16).map(o => `r${o.id} the ${o.name}`).join(", ") || "none the player knows of"}.`] : []),
+      ...(areaHere(ship, g) === 9 && carried(g).some(id => id === "breach" || id === "decomp") ? [`Outer walls a charge could open from out here: ${walls(ship, g).slice(0, 24).map(o => `r${o.id} the ${o.name}`).join(", ") || "none the player knows of"}.`, `Long halls whose window side a charge could open from out here: ${windows(ship, g).map(id => `w${id} between ${areaName(ship, ship.halls[id].a)} and ${areaName(ship, ship.halls[id].b)}`).join(", ") || "none the player knows of"}.`] : []),
       ...(r && /^lifepod/i.test(r.name) ? [`Lifepods in here: ${g.pods ? count(g.pods, "one that launches, and holds four", "that launch, four people to each").replace(/^1 /, "") : "none that launch"}${g.power && !g.power.on ? ", and the bay has no power" : ""}${g.fix ? `. One is partly repaired, ${g.fix} of 3` : ""}.`] : []),
       ...(g.power ? [g.power.on ? "Power: back on, and the main lights are up through the whole ship." : "Power: emergency lighting only. Enough to see who's close, and not the far end of anything big."] : []),
       ...(g.power && !g.power.on && plant(r) ? [`The ${plant(r) === "board" ? "breaker board" : "reactor console"} in here can bring the power back (do is repair): ${g.power[plant(r)]} of ${stretches(ship)} done here, and it takes both this and ${plant(r) === "board" ? "Reactor Control" : "Power Distribution"}.`] : []),
