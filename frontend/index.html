@@ -308,6 +308,8 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
     <fieldset id="set-share"><legend>Alpha testing</legend>
       <label class="choice"><input type="checkbox" id="share-on"><span><b>Share my runs with the creator</b>What you type, the story written back, the game's record of each turn, the models you picked and what a turn cost. It's how bugs get found. Turning it off removes what was shared.</span></label>
       <p id="share-say" aria-live="polite"></p>
+      <p><a class="linkbtn" href="writeup.html">How the game works: the full write-up</a></p>
+      <p class="wu-say">The working notes on how each turn is made, for checking the game against. Alpha only. It gives away how the ship is built.</p>
     </fieldset>
     <fieldset><legend>Screen</legend>
       <label class="choice"><input type="checkbox" id="see-fx" checked><span><b>Old equipment</b>Scanlines and interference on the instruments. Never on the story.</span></label>
@@ -315,6 +317,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
     <div class="row"><button data-open="m-home">Back</button></div>
   </div>
 <style>
+.linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--hot);border-radius:2px;color:var(--hot);text-decoration:none;font:700 14px/1.2 var(--mono)}.linkbtn:focus-visible{outline:2px solid var(--text);outline-offset:2px}.wu-say{margin:6px 0 0;font:14px/1.5 var(--mono);color:var(--soft)}
 #m-link .field{display:grid;gap:7px}#m-link .field>label:not(.choice){font:700 14px/1.4 var(--mono);color:var(--green)}
 #m-link .box{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--hot);border-radius:2px;background:#090E0B;color:var(--text);font:16px/1.4 var(--mono)}
 #m-link .box:focus-visible{outline:2px solid var(--text);outline-offset:1px}#m-link .box[aria-invalid=true]{border-color:var(--red)}
