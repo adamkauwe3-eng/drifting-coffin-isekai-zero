@@ -10,11 +10,27 @@ const newSeed = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ2
 
 // What the page shows of a turn: the passage, and the audit under it ("What the code decided"): how the move was read, what
 // the code ruled, every roll, what the writer set and what went on record. A player turns that on in Settings.
-const shown = t => ({ you: t.you, out: t.out, ooc: t.ooc || undefined, events: t.events, at: t.at, read: t.read || undefined, rolls: t.rolls?.length ? t.rolls : undefined, wrote: t.wrote?.length ? t.wrote : undefined, ...("kept" in t ? { kept: t.kept } : {}) });
+// The audit never tells a player what they haven't found. What the writer added out of sight is listed as held back, and
+// it's named once the player has been into the side room or searched the place. Side quests are never spelled out here.
+const HELD = "something out of sight (named here once you've found it)";
+function audit(run, t) {
+  const g = run.g, room = t.room, lines = (t.wrote || []).map(w => {
+    if (w.startsWith("Side quests written: ")) return `Side quests written: ${w.split(" / ").length}. What they are stays out of sight.`;
+    if (!w.startsWith("Added: ")) return w;
+    return "Added: " + w.slice(7).split("; ").map(x => {
+      const side = /^a side room, the (.+?), with /.exec(x);
+      if (side) return (g.extra || []).some(o => o.name === side[1] && (room == null || o.host === room) && g.been.includes(o.id)) ? x : "a side room behind a shut door (what's in it is named here once you've been inside)";
+      if (/ to find here$/.test(x)) return room != null && g.done.includes(room) ? x : HELD;
+      return / in the hall$/.test(x) ? x : HELD;          // a change to the hall is in plain view. Anything moved isn't.
+    }).join("; ");
+  });
+  return lines.length ? lines : undefined;
+}
+const shown = (run, t) => ({ you: t.you, out: t.out, ooc: t.ooc || undefined, events: t.events, at: t.at, read: t.read || undefined, rolls: t.rolls?.length ? t.rolls : undefined, wrote: audit(run, t), ...("kept" in t ? { kept: t.kept } : {}) });
 // The seed never goes to the page: with it and the game's code a ship can be rebuilt and read. The page gets a tag that only tells one ship from another.
 const tag = seed => { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return "S" + (h >>> 0).toString(36).toUpperCase(); };
 const seen = run => { const v = Story.view(run); return { ...v, seed: tag(run.seed) }; };
-const state = run => ({ view: seen(run), log: run.log.map(shown), moves: run.moves || 0, spent: run.spent || null });
+const state = run => ({ view: seen(run), log: run.log.map(t => shown(run, t)), moves: run.moves || 0, spent: run.spent || null });
 
 // What a player has chosen: how the game is played, a model for each job ("" is the one the game would pick), and whether the writer thinks first.
 //   max:  four jobs, each in a call of its own and on its own model.
@@ -123,7 +139,7 @@ export async function turn({ data, player, db, ai, memory, send, refuse }) {
   // The same move sent twice (a second press, or the platform calling again after the player allowed more Arcane)
   // is answered with the turn that was already played. It is never played twice.
   const stamp = Number(data?.n), last = run.log[run.log.length - 1];
-  if (Number.isInteger(stamp) && stamp < (run.moves || 0) && last && last.you === text) return { entry: shown(last), view: seen(run), note: "", spent: run.spent || null, moves: run.moves || 0, repeat: true };
+  if (Number.isInteger(stamp) && stamp < (run.moves || 0) && last && last.you === text) return { entry: shown(run, last), view: seen(run), note: "", spent: run.spent || null, moves: run.moves || 0, repeat: true };
 
   const tell = piece => send(JSON.stringify(piece) + "\n");
   const spent = run.spent ||= { calls: 0, arcane: 0 };
@@ -181,13 +197,14 @@ export async function turn({ data, player, db, ai, memory, send, refuse }) {
     // In Bare nobody writes: the reader's line and the code's own wording are the passage. An out-of-character question is still answered by the model.
     write: async p => { writing = true; if (!bare || !known) return write(p); const out = plain(raw, known, decided?.events || []); if (out) await tell({ t: out }); return out; },
   });
+  if (!t.ooc && run.g.room !== null) t.room = run.g.room;      // where the turn ended, so the audit knows what's been found there since
   run.moves = (run.moves || 0) + 1;
   await save(db, id, run);                       // the turn is played from here on, whatever happens to the check below
 
   // The checker reads the passage behind the player and keeps the record of ordinary things straight.
   // In Lite the writer's own record came with the passage and is settled here without another call. Bare keeps no record.
   if (!t.ooc && !bare) { try { await Story.check(run, t, lite ? async () => null : async p => object(await ask("check", p))); await save(db, id, run); } catch (e) { if (e?.code === "allowance_needed" || e?.code === "no_balance") throw e; } }
-  return { entry: shown(t), view: seen(run), moves: run.moves, note: unread ? "The game couldn't read that move as written, so it took the plainest reading." : "", spent };
+  return { entry: shown(run, t), view: seen(run), moves: run.moves, note: unread ? "The game couldn't read that move as written, so it took the plainest reading." : "", spent };
 }
 
 // "Delete all my data" in the player's Isekai Zero menu.
