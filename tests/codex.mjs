@@ -44,4 +44,11 @@ const fresh = (seed, diff = "normal") => { const run = Story.begin(seed, diff, "
     for (let i = 0; i < 12 && !run.g.over; i++) { const { t } = await play(run, "I stand still", { do: "wait" }); if (t.events.some(e => /Then it stops\. It gets off you/.test(e))) mercy++; }
     if (run.g.over) died++; }
   ok("a Hunter was found to test with", tried > 0, tried); ok("the Hunter never lets a pinned player off", mercy === 0, mercy); ok("a badly hurt player standing still in its room dies", died === tried, [died, tried]); console.log("hunter runs:", tried, "died:", died); }
+// Every kind of enemy carries its own examples of how it grows, and they load only with that kind in view.
+{ const seenKinds = new Set(); for (const [seed, diff] of [["FRM001", "nightmare"], ["FRM002", "nightmare"], ["FRM003", "hard"], ["FRM004", "nightmare"]]) { const base = fresh(seed, diff);
+    for (const e of base.run.g.groups.filter(o => o.room !== null)) { if (seenKinds.has(e.kind)) continue; const { run, ship } = fresh(seed, diff); put(run, ship, ship.rooms[e.room]); run.g.groups = run.g.groups.filter(o => o.room !== e.room || o.kind === e.kind); const a = await play(run, "I look around"); if (!a.write) continue;
+      seenKinds.add(e.kind); const n = (a.write.match(/Ways one of these has grown before/g) || []).length;
+      ok(`the ${e.kind} comes with its own examples and the word to experiment`, n >= 1 && /Experiment: take one further/.test(a.write), [e.kind, n]); } }
+  ok("most kinds of enemy were found to test with", seenKinds.size >= 8, [...seenKinds]); console.log("kinds checked:", [...seenKinds].join(", "));
+  const { run } = fresh("FRM005"); const b = await play(run, "I sit down"); ok("with nothing in view no examples load", !/Ways one of these has grown before/.test(b.write)); }
 console.log("bad", bad);
