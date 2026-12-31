@@ -1342,9 +1342,9 @@ const Game = (() => {
           case "hunter": {
             const alone = !g.survivors.some(s => s.with && !s.dead) && !(M?.with && !M.turned);
             if (safe) { say("You're not where it lands."); vanish(e, "It's gone again before you can turn around."); break; }
-            if (!alone) land(e, "It gets you."); else if (g.health > 1) hurt("It has you flat on the deck.");
+            land(e, alone ? "It has you flat on the deck, and the maw comes down." : "It gets you.");   // nobody is let off: somebody it pins, it kills
             if (g.over) break;
-            vanish(e, alone ? "The maw opens over your face. Then it stops. It gets off you and it's gone." : "Then it's gone, back up into the dark.");
+            vanish(e, "Then it's gone, back up into the dark.");
             break;
           }
           case "tank": if (safe) say("You're out of the way of it."); else if (!shield()) land(e, "It hits you like a door coming off."); break;

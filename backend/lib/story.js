@@ -137,6 +137,7 @@ If there's a PUT RIGHT, do that in half a sentence, the way the world would show
 Anything under WHAT THE PLAYER HAS DONE HERE BEFORE stays the way they left it: what they took is gone, what they broke is broken, what they moved is where they moved it.
 If technique decided how something went, show it in the outcome. Never mention a check, a skill or a roll.
 Show an injury by its signs. Never name what's wrong and never say what would fix it.
+The player was a Marine. That is service, not skill: plenty of Marines were support and can't shoot. Never credit them with any competence WHAT HAPPENED doesn't show. Never narrate an urge of the player's own to get off the ship.
 Anything a body or a survivor carries that's personal is yours to invent: one thing, and it says who they were.
 Never call something rare or lucky. Describe it as an object in the room and let the player realize what it is.
 Everybody alive on this ship wants off it, now. A frightened person and an infected one say so in exactly the same words. Each survivor has their own circumstances and one thing they want this minute. Now and then that's something the player is carrying, and never every time. Survivors all sound like people. Unless a test has said so, never suggest that one of them is infected.
@@ -215,7 +216,9 @@ const INFECTED = `THE INFECTED
 The parasite settles along the spine and rebuilds whatever it can reach into something that moves, grips and cuts. Skin splits because there's more underneath than it was made to hold. Ribs open outward and learn to grab. Bone is the first thing it sharpens. They still look like who they were: the uniform hangs in the wrong places, the name badge is still on, one eye follows you the way a person's would.
 No two alike. Pick who it was (a cook's apron, a headset, a wedding ring, one shoe), what it changed most, and what it left alone (painted nails, a neat haircut, a calm voice). Then show it still working: a ripple under the skin, pale threads pulling a wound closed.
 They aren't mindless. They wait beside doors, cut off exits and send one in front while others come around. They pick up tools and roughly remember what they're for. When they notice someone, the talking stops at once. Pain means nothing to them. Damage makes them change: take an arm and the stump opens and something longer unfolds out of it.
-Sound first, then the shape, then the person it used to be. One clear horror at a time: name the part, what it does now, stop. Plain physical words, never "indescribable" or "abomination". The human detail comes last, because it's the one that hurts. The player ran security here, so sometimes they know the name on the badge.`;
+Sound first, then the shape, then the person it used to be. One clear horror at a time: name the part, what it does now, stop. Plain physical words, never "indescribable" or "abomination". The human detail comes last, because it's the one that hurts. The player ran security here, so sometimes they know the name on the badge.
+A carrier still talks and reasons. The Turned are gone: weak alone, and many. The Grown have been rebuilt for one job. A boss is a breeding adult, or several hosts grown together.
+They don't wander. Each stays where it is until it notices someone or a Screamer calls it, and after that it keeps coming, through the doors. One that hasn't noticed anybody may be lying among the dead: a body that fell too neatly.`;
 // Goes to the narrator in a place that has it.
 const ROTTEN = p => `THE ROT
 The parasites have started on the ship itself, and this place is sick with it. It isn't an enemy. It doesn't chase, want or notice anything. It's a living thing in the way, like walking into something's chest.
@@ -227,12 +230,12 @@ const LOOKS = {
   screamer: "Screamer: fragile, all throat and lungs. Its scream is what brings the others.",
   tank: "Tank: slabs of grown tissue shield it from the front.",
   boomer: "Boomer: swollen tight with live larvae, ready to rupture.",
-  goliath: "The Goliath: huge, chitin plating all the way around. Slow to stop and slow to turn.",
-  hunter: "The Hunter: long, quick, a thing of ceilings and dark corners. It can see. It has a maw it injects worms through.",
-  worms: "The Worm Horde: a mass of crawling worms that fits through gaps, wrapped around one breeding knot.",
+  goliath: "The Goliath: huge, chitin plating all the way around. Slow to stop and slow to turn. What fails against it: fire at the center of mass, and trading blows. What works: the joints that open when it commits to a swing, its own momentum, heavy doors, cargo equipment, something driven into an open joint, and cold, which makes plating brittle. It never hesitates.",
+  hunter: "The Hunter: long, quick, a thing of ceilings and dark corners. It can see. It has a maw it injects worms through. It builds on the Licker: holding still saves someone from a Licker and gets them killed by this. What fails: chasing it, and assuming it has gone. What works: watching where it can come in, controlling the light, covering each other, and wounding it so it leaves a trail. It goes for the Major and for survivors first. Somebody it pins, it kills.",
+  worms: "The Worm Horde: a mass of crawling worms that fits through gaps, wrapped around one breeding knot. What fails: firearms, and closed doors with gaps under them. What works: sealing, heat, cold, pressure and airflow, each with its real side effects. Fire in a closed room uses up the player's air. It re-forms unless the knot is destroyed or taken.",
   grabber: "Grabber: an ambusher. Arms with too many joints, folded up small in the dark just inside a door, waiting. What's left of the person hangs in the middle of them. It never chases. It pulls somebody into the room with it, and then it pulls them apart.",
   legion: "Legion: a crowd of the crew with one worm run through all of them. They breathe together, turn their heads together and step together, and nobody is in front. No single voice. They were people who were waiting for something in that room, side by side. Give one face at a time, and then lose it in the rest.",
-  choir: "The Choir: several of the crew who sealed themselves in here together, grown into one body. The scream never stops, because the bodies take turns breathing. What the player puts down gets back up while it lasts.",
+  choir: "The Choir: several of the crew who sealed themselves in here together, grown into one body. The scream never stops, because the bodies take turns breathing. What the player puts down gets back up while it lasts. Each body killed leaves a gap in the scream, and the horde falters in the gaps. What fails: spending ammunition on the horde. What works: throats and lungs, timing a push to the gaps, sealing the ways in, or taking the air out of the room. Sound needs air. So does the player. When the scream stops, the horde drops and stays down.",
 };
 
 // What a player types when they know how a lock behaves with the power off. Either name for it, or the thing itself in plain words.
@@ -337,17 +340,43 @@ const FIXED = {
 
 // How each area looks, by its number. Goes to the narrator with every turn.
 const LOOK = {
-  1: "Narrow, lived-in, dim storm lighting. Personal effects in the halls.",
-  2: "Clean, quiet, professional. Every screen is on standby.",
-  3: "Cheap comfort. Carpet, soft panels, doors left open.",
-  4: "Small, bright, badly overrun. Built for minor injuries.",
-  5: "Loud, hot, heavy. Machinery on both sides and grating underfoot.",
-  6: "Huge, cold, echoing. Containers, chains and long sight lines.",
-  7: "Prefab walls inside a cargo hold. Too clean, and clearly temporary.",
-  8: "Open, exposed, high ceiling. The way out is in plain sight.",
+  1: "Narrow, lived-in, dim storm lighting. Personal effects in the halls. What it has plenty of to fight with: furniture, locker doors, gym equipment, kitchen tools.",
+  2: "Clean, quiet, professional. Every screen is on standby. It has very little to fight with: chairs, consoles, a fire extinguisher.",
+  3: "Cheap comfort. Carpet, soft panels, doors left open. What it has plenty of to fight with: trays, cutlery, luggage, seat frames.",
+  4: "Small, bright, badly overrun. Built for minor injuries. What it has plenty of to fight with: poles, trolleys, trays, gas cylinders.",
+  5: "Loud, hot, heavy. Machinery on both sides and grating underfoot. What it has plenty of to fight with: pipes, wrenches, chains, hot and live machinery.",
+  6: "Huge, cold, echoing. Containers, chains and long sight lines. What it has plenty of to fight with: straps, chains, pallets, stacked containers, loaders.",
+  7: "Prefab walls inside a cargo hold. Too clean, and clearly temporary. What it has plenty of to fight with: prefab panels, lab glass, equipment racks.",
+  8: "Open, exposed, high ceiling. The way out is in plain sight. What it has plenty of to fight with: tow bars, tie-downs, ground equipment.",
   9: "Open space, no sound and nothing overhead. The ship looks dead from here. The player is in the space walk suit.",
   hall: "Long, narrow and straight, with windows down one side looking out into space. The storm lighting barely reaches the middle. No cover.",
 };
+// ---------- the codex ----------
+// Lore from the storyline's codex that the writer needs only while what it's about is on screen. Each entry is loaded by
+// codex() below and by nothing else, so a turn that has nothing to do with it never pays for it.
+const CODEX = {
+  outbreak: `WHAT HAPPENED ON THIS SHIP
+Nobody aboard knows all of this, and the player learns it only from what they find. Never state it in narration and never have anyone explain it. Use it to keep what's lying around true to how the night went.
+The cargo in the military section is a species of parasitic organism. It travels on a civilian freighter to keep it out of military movement records.
+1. The ship passed through a solar storm and switched to critical systems, expecting to be fully back in about an hour.
+2. The military section wasn't shielded for a storm, because carrying that technology would have shown the ship for a secret transport. On paper the section is a cargo hold, and cargo isn't a critical system, so the ship switched it off as part of the normal storm checklist. The military couldn't object without saying what was in there. It ran on backup power.
+3. The military locked its section down hard. It wasn't hard enough: the section was never rated to contain a threat.
+4. A civilian contractor could have fixed the failing systems. The military argued over clearance while they got worse, and refused him entry.
+5. Backup power failed. The military had kept the hold's own locks, the kind that let go when the power is lost so nobody is ever shut in. A cell needs the other kind. One unlocked itself, and something got out in the storm.
+6. The military tried to contain it quietly and told nobody.
+7. It couldn't be contained. They still told nobody. The priority became destroying the ship, with no warning to anyone aboard.
+About when, counted from the start of the storm: 0:00 the ship switches to critical systems. 0:10 the contractor is refused. 0:25 backup power fails and the cell opens. 0:55 the player is attacked, five minutes before the lights were due back. The military had known for half an hour and hadn't called. 1:00 the storm should be over, and nothing comes back on. 2:00 containment is lost and the orders change.`,
+  living: `THE LIVING
+Whoever is still alive aboard is wounded crew, a stranded passenger, a surviving soldier or a scientist, with their own circumstances, their own temper and something they want right now. They aren't companions: there's no loyalty to earn, nothing to romance and no long argument to win. They bring the player a hard choice, something they know, or something the Major has to react to.
+The parasite makes its host want to leave. A carrier talks, reasons, feels normal and badly needs to get off the ship, for minutes in most people and hours in a few. A frightened survivor begging to be evacuated could be scared or infected, and the two look and sound the same. Never tip which. Nobody can tell by talking to them.
+Each has one ordinary thing of their own and knows they have it. They can give it, trade it, use it or refuse, and they remember whether they were asked, talked round or robbed. One may want something the player is carrying, or put a price on what they know. Use that when it fits the meeting, never as a toll on every survivor.
+Early on, the Major asks how many survivors the player has seen. It sounds like concern.`,
+  citadel: `THE CITADEL
+Ships at risk of piracy have a hardened room where the crew shelters if the vessel is boarded. It depends on seeing the attack coming. This one came from inside with no warning, so most of the crew never reached it: they were in their quarters, as storm procedure requires. The citadel is also the ship's radiation shelter, so a few people were already in it because of the storm, and they sealed the door. It was built to keep a threat outside, and one of them was infected before the door closed for the last time. From outside the door, whatever is in there now sounds like people.`,
+  dead: `THE DEAD
+Everybody here had a life before tonight, and it's still on them. A body that's searched shows one personal thing that says who they were. It's never useful: never a key, a code, evidence or directions. On the infected it's left over from the life they had.`,
+};
+
 // ==========================================================================================
 
 const Story = (() => {
@@ -467,7 +496,7 @@ const Story = (() => {
     if (o.find) may.push(`find: bandage or magazine. ${P.items} left, shared with side rooms.`);
     if (o.hall.length) may.push(`hall: ${o.hall.map(h => ({ dark: "dark (the lights are dead and they can't see far)", burning: "burning (a fire lights the whole length)", wreckage: "wreckage (blocks most of it, and can be held like a doorway)", body: "body (a dead crew member to search, takes one of your items)" }[h])).join(", ")}.`);
     if (o.to.length && o.movers.length + o.wares.length) may.push(`move, once for this area. MOVE: ${[...o.movers.map(m => `${m.id} is ${m.what} in the ${m.at}`), ...o.wares.map(m => `${m.id} is the ${m.what} in the ${m.at}`)].join("; ")}. Rooms: ${o.to.map(p => `${p.id} ${p.name}`).join(", ")}.`);
-    return { system: DIRECT, user: `${owed(run, ship)}PLACES YOU'VE ALREADY DECIDED\n${Object.values(run.canon).slice(-6).map(c => "- " + c).join("\n") || "none yet"}\n\nTHE LAST TURNS\n${run.log.filter(t => !t.ooc).slice(-3).map(t => told({ ...t, you: "" })).join("\n\n").slice(-2200)}\n\n${(s => s ? "ALWAYS TRUE OF THIS PLACE\n" + s + "\n\n" : "")(fixed(run, ship))}WHERE THINGS STAND NOW\n${G.brief(ship, g)}\nThe look of the area: ${LOOK[G.areaHere(ship, g) || "hall"] || ""}\nSize: ${g.room === null ? `a hall, ${G.METRES} m wide` : (r => `about ${Math.round(r.w * G.METRES)} by ${Math.round(r.h * G.METRES)} m`)(ship.rooms[g.room])}\n\n${heard(run, ship)}\n\nWHAT JUST HAPPENED\n${events.map(e => "- " + e).join("\n")}\n\nYOU MAY\n${may.map(m => "- " + m).join("\n") || "- nothing here. Just the scene."}` };
+    return { system: DIRECT + codex(run, ship, text, events, true), user: `${owed(run, ship)}PLACES YOU'VE ALREADY DECIDED\n${Object.values(run.canon).slice(-6).map(c => "- " + c).join("\n") || "none yet"}\n\nTHE LAST TURNS\n${run.log.filter(t => !t.ooc).slice(-3).map(t => told({ ...t, you: "" })).join("\n\n").slice(-2200)}\n\n${(s => s ? "ALWAYS TRUE OF THIS PLACE\n" + s + "\n\n" : "")(fixed(run, ship))}WHERE THINGS STAND NOW\n${G.brief(ship, g)}\nThe look of the area: ${LOOK[G.areaHere(ship, g) || "hall"] || ""}\nSize: ${g.room === null ? `a hall, ${G.METRES} m wide` : (r => `about ${Math.round(r.w * G.METRES)} by ${Math.round(r.h * G.METRES)} m`)(ship.rooms[g.room])}\n\n${heard(run, ship)}\n\nWHAT JUST HAPPENED\n${events.map(e => "- " + e).join("\n")}\n\nYOU MAY\n${may.map(m => "- " + m).join("\n") || "- nothing here. Just the scene."}` };
   }
   const heard = (run, ship) => "WHO CAN BE HEARD\n" + (G.voices(ship, run.g).map(v => `- ${v.name || "somebody alive, and the player doesn't know who"}, behind ${v.say}`).join("\n") || "- nobody");
   const waysOn = (run, ship) => G.places(ship, run.g).filter(p => /haven't|not walked|locked|bolted|not searched/.test(p.text)).slice(0, 7).map(p => { const o = G.spell(ship, run.g, p); return `- ${o.what}, ${o.way}`; }).join("\n");
@@ -560,11 +589,20 @@ const Story = (() => {
     if (hit(/^You drag together what's heavy enough/)) out.push("drag the heavy furniture into a barricade");
     return out;
   }
+  // Which codex entries this turn needs. The planner always gets the night's history, since it writes the side quests.
+  function codex(run, ship, text, events, planning) {
+    const g = run.g, place = g.room === null ? "" : ship.rooms[g.room]?.name || "", out = [];
+    if (planning || G.areaHere(ship, g) === 7 || /communications|operations|containment|scanner|closed bay|shipmaster/i.test(place) || events.some(e => /\b(log|orders|refusal|sign-out|intake)\b/i.test(e)) || (G.present(g) && /what happened|outbreak|how did|military|cargo|contain|storm|sample|\bcells?\b/i.test(text))) out.push(CODEX.outbreak);
+    if (G.survivorsHere(g).length || G.voices(ship, g).length) out.push(CODEX.living);
+    if (/citadel|machine shop/i.test(place)) out.push(CODEX.citadel);
+    if (!planning && (/^Bodies/m.test(G.brief(ship, g)) || /\b(body|bodies|corpse)\b/i.test(text))) out.push(CODEX.dead);
+    return out.length ? "\n\n" + out.join("\n\n") : "";
+  }
   const writePrompt = (run, ship, text, events, facts = [], how = "", yours = "") => {
     if (yours && !events.length) events = ["Nothing else happens."];
     const did = done(run, ship), about = things(run, ship), near = around(run, ship), slip = run.slip; delete run.slip;
     const id = run.g.room, said = id !== null && run.notes[id], canon = decided(run, ship), always = fixed(run, ship), m = G.present(run.g), kinds = Object.keys(LOOKS).filter(k => G.visible(ship, run.g).some(e => e.kind === k) || (KINDS[k].name && events.some(e => e.includes(KINDS[k].name)))), drift = DRIFT.story[G.stage(ship, run.g)], rot = G.rotAt(ship, run.g);
-    return { system: WRITE + "\n\n" + (TONE[run.diff] || TONE.normal) + (kinds.length ? "\n\n" + INFECTED + "\n" + kinds.map(k => LOOKS[k]).join("\n") : "") + (rot ? "\n\n" + ROTTEN({ ...G.ROT[rot.growth], ...rot }) : "") + (m ? "\n\n" + sheet(m) : "") + (run.g.major?.met && !run.g.major.dead ? "\n\n" + VOICE() : ""), user: `SO FAR\n${run.log.filter(t => !t.ooc).slice(-5).map(told).join("\n\n")}\n\n${run.threads?.length && !run.quests ? "YOUR THREADS\n" + run.threads.map(t => "- " + t).join("\n") + "\n\n" : ""}${pace(run, ship)}${always ? "ALWAYS TRUE OF THIS PLACE\n" + always + "\n\n" : ""}${canon || facts.length ? "WHAT YOU DECIDED ABOUT THIS PLACE\n" + [canon, ...facts].filter(Boolean).map(c => "- " + c).join("\n") + "\n\n" : ""}${said ? "ALREADY SAID ABOUT THIS ROOM\n" + said + "\n\n" : ""}${about.length ? "THINGS HERE\n" + about.map(x => "- " + x).join("\n") + "\n\n" : ""}${near ? "ELSEWHERE IN THIS AREA\n" + near + "\n\n" : ""}${slip ? "PUT RIGHT\n" + slip + "\n\n" : ""}WHERE THINGS STAND NOW\n${G.brief(ship, run.g)}\nThe look of the place: ${LOOK[G.areaHere(ship, run.g) || "hall"] || ""}${run.g.power?.on ? " That was in storm mode. The main lights are on now." : ""}\n\nWAYS ON\n${waysOn(run, ship) || "- nothing the player knows of yet"}\n\n${heard(run, ship)}${m ? "\n\nTHE MAJOR RIGHT NOW\n" + manner(run, ship) : ""}${drift ? "\n\nTHIS TURN ALSO\n" + drift : ""}${how ? "\n\nHOW IT WAS DONE\n" + how + " WHAT HAPPENED still decides how it turned out. Never say how good they are, and nobody remarks on it." : ""}${did.length ? "\n\nWHAT THE PLAYER HAS DONE HERE BEFORE\n" + did.map(x => "- " + x).join("\n") : ""}${yours ? "\n\nYOURS TO JUDGE\n" + (yours === "none" ? "What the player typed. The game has no rule for it." : "You " + yours + ".") : ""}\n\nTHE PLAYER TYPED\n${text}\n\nWHAT HAPPENED\n${events.map(e => "- " + forWriter(e)).join("\n")}` };
+    return { system: WRITE + "\n\n" + (TONE[run.diff] || TONE.normal) + (kinds.length ? "\n\n" + INFECTED + "\n" + kinds.map(k => LOOKS[k]).join("\n") : "") + (rot ? "\n\n" + ROTTEN({ ...G.ROT[rot.growth], ...rot }) : "") + (m ? "\n\n" + sheet(m) : "") + (run.g.major?.met && !run.g.major.dead ? "\n\n" + VOICE() : "") + codex(run, ship, text, events), user: `SO FAR\n${run.log.filter(t => !t.ooc).slice(-5).map(told).join("\n\n")}\n\n${run.threads?.length && !run.quests ? "YOUR THREADS\n" + run.threads.map(t => "- " + t).join("\n") + "\n\n" : ""}${pace(run, ship)}${always ? "ALWAYS TRUE OF THIS PLACE\n" + always + "\n\n" : ""}${canon || facts.length ? "WHAT YOU DECIDED ABOUT THIS PLACE\n" + [canon, ...facts].filter(Boolean).map(c => "- " + c).join("\n") + "\n\n" : ""}${said ? "ALREADY SAID ABOUT THIS ROOM\n" + said + "\n\n" : ""}${about.length ? "THINGS HERE\n" + about.map(x => "- " + x).join("\n") + "\n\n" : ""}${near ? "ELSEWHERE IN THIS AREA\n" + near + "\n\n" : ""}${slip ? "PUT RIGHT\n" + slip + "\n\n" : ""}WHERE THINGS STAND NOW\n${G.brief(ship, run.g)}\nThe look of the place: ${LOOK[G.areaHere(ship, run.g) || "hall"] || ""}${run.g.power?.on ? " That was in storm mode. The main lights are on now." : ""}\n\nWAYS ON\n${waysOn(run, ship) || "- nothing the player knows of yet"}\n\n${heard(run, ship)}${m ? "\n\nTHE MAJOR RIGHT NOW\n" + manner(run, ship) : ""}${drift ? "\n\nTHIS TURN ALSO\n" + drift : ""}${how ? "\n\nHOW IT WAS DONE\n" + how + " WHAT HAPPENED still decides how it turned out. Never say how good they are, and nobody remarks on it." : ""}${did.length ? "\n\nWHAT THE PLAYER HAS DONE HERE BEFORE\n" + did.map(x => "- " + x).join("\n") : ""}${yours ? "\n\nYOURS TO JUDGE\n" + (yours === "none" ? "What the player typed. The game has no rule for it." : "You " + yours + ".") : ""}\n\nTHE PLAYER TYPED\n${text}\n\nWHAT HAPPENED\n${events.map(e => "- " + forWriter(e)).join("\n")}` };
   };
   // A search that turns up nothing the game counts isn't an empty room. The player's own list of rolls keeps the short version.
   const NOLOOT = "No weapon, ammunition, medicine, key or gear turns up. The ordinary things they come across are yours to say.";
@@ -801,7 +839,7 @@ const Story = (() => {
     else if (pl >= 0) { const end = body.lastIndexOf("}"); plan = end > pl ? obj(body.slice(pl + 6, end + 1)) : null; story = plan ? body.slice(end + 1) : body.slice(pl + 6); }
     return { plan, story: story.replace(/@@[A-Z]+/g, "").trim(), record: r < 0 ? null : obj(s.slice(r + 8)) };
   }
-  const folded = (run, ship, prompt, planning) => ({ system: prompt.system + "\n\n" + FOLD, user: prompt.user + (planning ? "\n\n" + FOLD_PLAN + "\n\nWHAT YOU PLAN WITH\n" + planning.user : "") + "\n\n" + checkPrompt(run, ship, { out: "" }).user.split("\n\nTHE PASSAGE")[0].split("\n\n").slice(1).join("\n\n") });
+  const folded = (run, ship, prompt, planning) => ({ system: prompt.system + (planning && !prompt.system.includes(CODEX.outbreak) ? "\n\n" + CODEX.outbreak : "") + "\n\n" + FOLD, user: prompt.user + (planning ? "\n\n" + FOLD_PLAN + "\n\nWHAT YOU PLAN WITH\n" + planning.user : "") + "\n\n" + checkPrompt(run, ship, { out: "" }).user.split("\n\nTHE PASSAGE")[0].split("\n\n").slice(1).join("\n\n") });
 
   // One turn. The run handed in is changed only once the model has read the move.
   //   io.read({ system, user })   -> the JSON as an object, or null to fall back on plain reading
