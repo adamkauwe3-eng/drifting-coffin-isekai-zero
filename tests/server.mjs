@@ -58,6 +58,7 @@ ok("a turn returns a passage", /quarters/.test(t1.result.entry.out), t1.result.e
 ok("the passage arrives in pieces", t1.pieces.filter(p => p.t).length > 3 && t1.pieces.some(p => p.v) && t1.pieces.some(p => p.s));
 ok("pieces rebuild the passage", t1.pieces.filter(p => p.t).map(p => p.t).join("").trim() === t1.result.entry.out);
 ok("nothing hidden in a turn's pieces or answer", !hidden(t1));
+ok("the audit comes with the turn: how it was read, what was ruled, what the writer set, what went on record", /look around/.test(t1.result.entry.read) && Array.isArray(t1.result.entry.events) && t1.result.entry.wrote?.some(w => /^Things: /.test(w)) && "kept" in t1.result.entry, t1.result.entry);
 ok("the turn was saved", JSON.parse(rows.get("p1").data).moves === 1 && t1.result.moves === 1);
 ok("what was spent is counted", t1.result.spent.calls >= 3 && t1.result.spent.arcane > 0, t1.result.spent);
 ok("reader, planner, writer and checker were all asked", ["You turn one move", "You plan places", "You are the writer", "You keep the record"].every(k => calls.some(c => c.messages[0].content.startsWith(k))), calls.map(c => c.messages[0].content.slice(0, 20)));
@@ -115,7 +116,7 @@ const k1 = await call(turn, { text: "I look around my quarters", n: lb.moves }),
 ok("Lite is two calls: the reader's model, then the writer's", two.length === 2 && job(two[0]) === "read" && two[0].model === "cheap" && job(two[1]) === "write" && two[1].model === "thinker", two.map(c => [job(c), c.model]));
 ok("the writer is asked to plan the new place and keep the record", /ONE MORE JOB/.test(two[1].messages[0].content) && /PLAN THIS PLACE FIRST/.test(two[1].messages[1].content) && /ON RECORD HERE/.test(two[1].messages[1].content) && /YOU MAY|SIDE QUESTS|PLACES YOU'VE ALREADY DECIDED/.test(two[1].messages[1].content), two[1].messages[1].content.slice(-600));
 ok("the reader is not asked for a story line in Lite", !/ONE MORE FIELD/.test(two[0].messages[0].content));
-ok("only the passage reaches the page", k1.result.entry.out === "You stand in your quarters. The storm lights hum." && k1.pieces.filter(p => p.t).map(p => p.t).join("") === k1.result.entry.out && !/@@|left in a hurry|"new"/.test(JSON.stringify(k1)), [k1.result.entry.out, k1.pieces.filter(p => p.t)]);
+ok("only the passage reaches the page", k1.result.entry.out === "You stand in your quarters. The storm lights hum." && k1.pieces.filter(p => p.t).map(p => p.t).join("") === k1.result.entry.out && !/@@|"new"|"scene"/.test(JSON.stringify(k1.pieces.filter(p => p.t)) + k1.result.entry.out), [k1.result.entry.out, k1.pieces.filter(p => p.t)]);
 ok("the passage still arrives in pieces", k1.pieces.filter(p => p.t).length > 2, k1.pieces.filter(p => p.t).length);
 const here = Object.values(saved1.things || {}).flat().map(o => o.what || o);
 ok("the plan in the same answer furnished the place", Object.values(saved1.canon || {}).some(c => /left in a hurry/.test(c)) && here.some(w => /tin mug/.test(w)), [saved1.canon, here]);
@@ -126,6 +127,7 @@ ok("the writer's own record is kept, with no checker call", Object.values(saved2
 fold.mug = false;
 const ko = await call(turn, { text: "OOC what am I carrying?", n: k2.result.moves });
 ok("an OOC question in Lite is one plain answer", ko.result.entry.ooc && ko.result.entry.out.length > 0 && !/@@/.test(ko.result.entry.out));
+ok("Lite turns carry the audit too, with the writer's own record as the checker's line", /typed as a 3/.test(k2.result.entry.read) && k1.result.entry.wrote?.some(w => /^Scene: /.test(w)) && Array.isArray(k2.result.entry.kept) && k2.result.entry.kept.some(k => /mug/.test(k)), [k1.result.entry.wrote, k2.result.entry.kept, k2.result.entry.read]);
 ok("nothing hidden in Lite turns", !hidden(k1) && !hidden(k2));
 ok("the parts of an answer are told apart, markers or not", (u => u.plan.scene === "x" && u.story === "Hello there." && u.record.new.length === 0)(Story.unfold('@@PLAN\n{"scene":"x"}\n@@STORY\nHello there.\n@@RECORD\n{"new":[]}')) && Story.unfold("Just a passage.").story === "Just a passage." && (u => u.plan?.scene === "x" && u.story === "Then the passage.")(Story.unfold('@@PLAN {"scene":"x"} Then the passage.')) && Story.unfold("@@STORY\nOnly story.").record === null);
 await call(choose, { mode: "max", models: { write: "", read: "cheap", direct: "", check: "cheap" } });

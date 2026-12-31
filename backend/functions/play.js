@@ -8,8 +8,9 @@ import { MODELS, MAX_TOKENS, MODEL_SECONDS, THINK_ROOM, FOLD_ROOM, MODE } from "
 const DIFFS = ["easy", "normal", "hard", "nightmare"];
 const newSeed = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
 
-// Only what the page shows goes back. A turn's record also holds what the reader and the code worked out, and that stays here.
-const shown = t => ({ you: t.you, out: t.out, ooc: t.ooc || undefined, events: t.events, at: t.at });
+// What the page shows of a turn: the passage, and the audit under it ("What the code decided"): how the move was read, what
+// the code ruled, every roll, what the writer set and what went on record. A player turns that on in Settings.
+const shown = t => ({ you: t.you, out: t.out, ooc: t.ooc || undefined, events: t.events, at: t.at, read: t.read || undefined, rolls: t.rolls?.length ? t.rolls : undefined, wrote: t.wrote?.length ? t.wrote : undefined, ...("kept" in t ? { kept: t.kept } : {}) });
 // The seed never goes to the page: with it and the game's code a ship can be rebuilt and read. The page gets a tag that only tells one ship from another.
 const tag = seed => { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return "S" + (h >>> 0).toString(36).toUpperCase(); };
 const seen = run => { const v = Story.view(run); return { ...v, seed: tag(run.seed) }; };

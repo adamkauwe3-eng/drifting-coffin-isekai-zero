@@ -297,7 +297,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
       <label class="choice"><input type="radio" name="music" value="3"><span><b>Loud</b></span></label>
     </fieldset>
     <fieldset id="set-code"><legend>Behind the scenes</legend>
-      <label class="choice"><input type="checkbox" id="see-code"><span><b>Show what the code decided</b>Lists how each move was read and every roll, under the story.</span></label>
+      <label class="choice"><input type="checkbox" id="see-code"><span><b>Show what the code decided</b>Lists how each move was read, what the code ruled, every roll and what went on record, under the story.</span></label>
       <div class="spoil"><button type="button" id="go-tools">Ship tools</button><span><b>Spoilers.</b> They show the whole ship, with every boss, key and survivor on it.</span></div>
     </fieldset>
     <fieldset><legend>Screen</legend>
@@ -410,7 +410,7 @@ svg .reg{font-family:var(--logo);font-weight:400;text-anchor:start}
 #cast img{flex:0 1 auto;height:calc(var(--tall,78)*1dvh);max-width:92vw;object-fit:contain;object-position:bottom;margin-inline:-3vw;animation:arrive .6s}@keyframes arrive{from{opacity:0}}
 #veil{position:absolute;inset:0;background:var(--bg);opacity:var(--veil,.84);transition:opacity .45s}.viewing #veil{opacity:0}
 #top,#log,#ask{transition:opacity .45s}.viewing :is(#top,#log,#ask){opacity:.1}
-#keys2{display:flex;gap:8px;align-items:center}#spent{margin-left:auto;min-width:0;padding:4px 0 4px 6px;border:0;text-align:right;font:700 13px/1.25 var(--mono);color:var(--green);letter-spacing:.04em;white-space:nowrap}#spent:focus-visible{outline:2px solid var(--text);outline-offset:2px}#spent small{display:block;font-weight:400;font-size:10px;letter-spacing:.12em;opacity:.75}
+#keys2{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}#spent{margin-left:auto;flex:none;min-height:0;padding:4px 0;border:0;text-align:right;font:700 13px/1.25 var(--mono);color:var(--green);letter-spacing:.04em;white-space:nowrap}#spent:focus-visible{outline:2px solid var(--text);outline-offset:2px}#spent small{display:block;font-weight:400;font-size:9.5px;letter-spacing:.04em;opacity:.75}#keys2>button:not(#spent){flex:none}
 #unview{position:fixed;inset:0;z-index:3;border:0;display:flex;flex-direction:column;gap:10px;justify-content:flex-end;align-items:center;touch-action:none;cursor:grab;padding:0 0 calc(22px + env(safe-area-inset-bottom,0px))}#unview:focus-visible{outline:0}
 #pan{padding:5px 10px;font-size:13px;background:#090E0Bcc;color:var(--text)}
 #unview span{padding:14px 20px;border:1px solid var(--hot);border-radius:2px;background:#090E0Be6}#unview:focus-visible span{outline:2px solid var(--hot);outline-offset:2px}
@@ -665,7 +665,7 @@ const hurtBy = h => h === "Critical" || h === "Dead" ? "crit" : h === "Injured" 
 function spentNow() {
   const el = $("spent"); el.hidden = !Connect.inside; if (!Connect.inside) return; const r = Engine.run?.spent || { arcane: 0 };
   const n = r.arcane || 0, shown = n >= 100 ? Math.round(n) : n >= 10 ? n.toFixed(1) : n.toFixed(2);
-  el.innerHTML = "<small>ARCANE SPENT \u203a</small>"; el.append(shown); el.setAttribute("aria-label", `${shown} Arcane spent this run. Opens Models.`);
+  el.innerHTML = "<small>ARCANE \u203a</small>"; el.append(shown); el.setAttribute("aria-label", `${shown} Arcane spent this run. Opens Models.`);
 }
 function status() {
   spentNow();
@@ -952,7 +952,7 @@ function lights() {
 }
 
 // ---------- settings, kept in this browser ----------
-let set = { read: 17, code: false, fx: true, music: 2 };
+let set = { read: 17, code: true, fx: true, music: 2 };
 try { set = { ...set, ...JSON.parse(localStorage.getItem("coffin-settings")) }; } catch {}
 function settings() {
   document.documentElement.style.setProperty("--read", ([17, 20, 23].includes(+set.read) ? set.read : [17, 20, 23].includes(set.read + 1) ? ++set.read : (set.read = 17)) + "px"); document.body.classList.toggle("plainly", !set.code); document.body.classList.toggle("steady", !set.fx);
@@ -1093,7 +1093,7 @@ document.addEventListener("visibilitychange", music);
 // ---------- the ship tools ----------
 const picked = p => ["easy", "hard", "nightmare"].find(d => $(p + d).checked) || "normal", diff = () => picked("d-"), diff2 = () => picked("t-");
 const tab = play => { $("play").hidden = !play; $("ship").hidden = play; if (play && V) frame(true); };
-$("set-code").hidden = !Engine.tools; $("go-tools").addEventListener("click", () => { tab(false); closeMenu(); }); $("tools-back").addEventListener("click", () => openMenu());
+if (!Engine.tools) $("set-code").querySelector(".spoil").style.display = "none"; $("go-tools").addEventListener("click", () => { tab(false); closeMenu(); }); $("tools-back").addEventListener("click", () => openMenu());
 let sure = null;                         // starting over in the middle of a run takes a second press
 async function fresh(btn, go) {
   if (V.turn > 2 && !V.over && sure?.btn !== btn) { clearTimeout(sure?.timer); sure?.undo(); const was = btn.textContent; btn.textContent = "Drop your current run?"; const undo = () => { btn.textContent = was; sure = null; }; sure = { btn, undo, timer: setTimeout(undo, 5000) }; return; }
