@@ -1,8 +1,9 @@
 // The codex loads only when what it's about is on screen, and the Hunter lets nobody off.
 // Run with: node tests/codex.mjs    It should end with "bad 0".
 import Story from "../backend/lib/story.js";
+import Game from "../backend/lib/game.js";
 let bad = 0; const ok = (n, y, got) => { if (!y) { bad++; console.log("BAD ", n, JSON.stringify(got)?.slice(0, 400)); } };
-const HEAD = { outbreak: "WHAT HAPPENED ON THIS SHIP", living: "THE LIVING", citadel: "THE CITADEL", dead: "THE DEAD" };
+const HEAD = { outbreak: "WHAT HAPPENED ON THIS SHIP", living: "THE LIVING", citadel: "THE CITADEL", dead: "THE DEAD", people: "WHO WAS ABOARD" };
 const has = sys => Object.keys(HEAD).filter(k => sys.includes(HEAD[k]));
 async function play(run, text, read = {}) {
   const got = { write: "", direct: "" };
@@ -13,11 +14,15 @@ const put = (run, ship, r) => { Object.assign(run.g, { room: r.id, x: r.door.hx,
 const fresh = (seed, diff = "normal") => { const run = Story.begin(seed, diff, "", "women"); return { run, ship: Story.shipOf(run) }; };
 
 { const { run } = fresh("CDX001"); const a = await play(run, "I look around");
-  ok("the planner always gets the night's history", has(a.direct).join() === "outbreak", has(a.direct));
+  ok("the planner always gets the night's history", has(a.direct).sort().join() === "outbreak,people", has(a.direct));
   const b = await play(run, "I sit down");
   ok("an ordinary turn in an ordinary room loads no codex entry", has(b.write).length === 0, has(b.write));
   const c = await play(run, "I search the body for anything useful");
-  ok("talk of a body loads The dead", has(c.write).includes("dead"), has(c.write)); }
+  ok("talk of a body loads The dead and who was aboard", has(c.write).includes("dead") && has(c.write).includes("people"), has(c.write)); }
+{ let seen = 0; for (const seed of ["CDX011", "CDX012", "CDX013"]) { const { run, ship } = fresh(seed, "hard"); const e = run.g.groups.find(o => o.room !== null && !Game.KIND[o.kind].boss); if (!e) continue; seen++;
+    put(run, ship, ship.rooms[e.room]); const a = await play(run, "I look around");
+    ok("with the infected in the room the writer is told who was aboard", run.g.over || has(a.write).includes("people") && /full combat suit/.test(a.write) && /cooks/.test(a.write), [seed, e.kind, has(a.write)]); }
+  ok("an enemy was found to test with", seen > 0, seen); }
 { const { run, ship } = fresh("CDX002"); const r = ship.rooms.find(o => o.area === 7 && !o.boss && o.id !== ship.major);
   put(run, ship, r); const a = await play(run, "I look around");
   ok("in the military section the writer gets the night's history", has(a.write).includes("outbreak"), [r.name, has(a.write)]); }

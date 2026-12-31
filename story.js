@@ -369,6 +369,11 @@ Each has one ordinary thing of their own and knows they have it. They can give i
 Early on, the Major asks how many survivors the player has seen. It sounds like concern.`,
   citadel: `THE CITADEL
 Ships at risk of piracy have a hardened room where the crew shelters if the vessel is boarded. It depends on seeing the attack coming. This one came from inside with no warning, so most of the crew never reached it: they were in their quarters, as storm procedure requires. The citadel is also the ship's radiation shelter, so a few people were already in it because of the storm, and they sealed the door. It was built to keep a threat outside, and one of them was infected before the door closed for the last time. From outside the door, whatever is in there now sounds like people.`,
+  people: `WHO WAS ABOARD
+This is kept general on purpose. Make each person up as they come, at random, and no two alike.
+The crew: mechanical, general hands, command staff, security, medical and cooks. Besides the crew there were commercial passengers.
+The military: every one of them is in a full combat suit, and it's always too damaged to use. So are their weapons and their equipment. Nothing taken off a soldier works.
+Science personnel: either the ship's own doctor, or members of the military.`,
   dead: `THE DEAD
 Everybody here had a life before tonight, and it's still on them. A body that's searched shows one personal thing that says who they were. It's never useful: never a key, a code, evidence or directions. On the infected it's left over from the life they had.`,
 };
@@ -589,9 +594,11 @@ const Story = (() => {
   function codex(run, ship, text, events, planning) {
     const g = run.g, place = g.room === null ? "" : ship.rooms[g.room]?.name || "", out = [];
     if (planning || G.areaHere(ship, g) === 7 || /communications|operations|containment|scanner|closed bay|shipmaster/i.test(place) || events.some(e => /\b(log|orders|refusal|sign-out|intake)\b/i.test(e)) || (G.present(g) && /what happened|outbreak|how did|military|cargo|contain|storm|sample|\bcells?\b/i.test(text))) out.push(CODEX.outbreak);
-    if (G.survivorsHere(g).length || G.voices(ship, g).length) out.push(CODEX.living);
+    const living = G.survivorsHere(g).length || G.voices(ship, g).length, bodies = !planning && (/^Bodies/m.test(G.brief(ship, g)) || /\b(body|bodies|corpse)\b/i.test(text));
+    if (planning || living || bodies || G.visible(ship, g).length) out.push(CODEX.people);   // the living, the dead and the turned were all somebody
+    if (living) out.push(CODEX.living);
     if (/citadel|machine shop/i.test(place)) out.push(CODEX.citadel);
-    if (!planning && (/^Bodies/m.test(G.brief(ship, g)) || /\b(body|bodies|corpse)\b/i.test(text))) out.push(CODEX.dead);
+    if (bodies) out.push(CODEX.dead);
     return out.length ? "\n\n" + out.join("\n\n") : "";
   }
   const writePrompt = (run, ship, text, events, facts = [], how = "", yours = "") => {
