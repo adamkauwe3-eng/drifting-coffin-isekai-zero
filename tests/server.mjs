@@ -1,13 +1,20 @@
 // Plays the server's turn function with a stand-in database, memory and model, the way the platform would call it.
 // Run with: node tests/server.mjs    It should end with "bad 0".
-import { open, begin, turn, options, choose, onPlayerDelete } from "../backend/index.js";
+import { open, begin, turn, options, choose, consent, report, onPlayerDelete } from "../backend/index.js";
 import Story from "../backend/lib/story.js";
 let bad = 0; const ok = (name, yes, got) => { if (!yes) { bad++; console.log("BAD ", name, JSON.stringify(got)?.slice(0, 300)); } };
 const rows = new Map(), mem = new Map(), calls = [];
+const sharing = new Map(), sharedTurns = [], reports = [];
 const db = {
-  first: async (sql, [id]) => rows.get(id) || null,
-  upsert: async (table, row) => { rows.set(row.player_id, row); return row; },
-  query: async (sql, [id]) => { rows.delete(id); return { rows: [] }; },
+  first: async (sql, vals) => /FROM reports/.test(sql) ? { n: reports.filter(r => r.player_id === vals[0] && r.at > vals[1]).length } : rows.get(vals[0]) || null,
+  upsert: async (table, row) => { (table === "sharing" ? sharing : rows).set(row.player_id, row); return row; },
+  insert: async (table, row) => { if (table !== "reports") throw new Error("no such table " + table); reports.push(row); return row; },
+  query: async (sql, vals) => {
+    const del = /^DELETE FROM (\w+) WHERE player_id = \?$/.exec(sql);
+    if (del) { const t = del[1], id = vals[0]; if (t === "runs") rows.delete(id); else if (t === "sharing") sharing.delete(id); else { const l = t === "shared_turns" ? sharedTurns : t === "reports" ? reports : null; if (!l) throw new Error("no such table " + t); for (let i = l.length - 1; i >= 0; i--) if (l[i].player_id === id) l.splice(i, 1); } return { rows: [] }; }
+    if (/^INSERT INTO shared_turns /.test(sql)) { const [run_id, n, player_id, at, seed, diff, mode, models, arcane, turn] = vals, row = { run_id, n, player_id, at, seed, diff, mode, models, arcane, turn }, i = sharedTurns.findIndex(r => r.run_id === run_id && r.n === n); if (i >= 0) sharedTurns[i] = row; else sharedTurns.push(row); return { rows: [] }; }
+    throw new Error("unexpected SQL: " + sql);
+  },
 };
 const memory = { get: async k => mem.get(k) ?? null, set: async (k, v) => { mem.set(k, v); return true; } };
 const refuse = (message, reason) => Object.assign(new Error(message), { code: "refused", reason });
@@ -135,5 +142,32 @@ await call(choose, { mode: "max", models: { write: "", read: "cheap", direct: ""
 mem.set("models:text", { default: "test-model", list: [{ id: "test-model", name: "Test", in: 10, out: 40, cached: 1, thinks: true, off: true }] }); mark = calls.length;
 await call(turn, { text: "I wait", n: JSON.parse(rows.get("p1").data).moves });
 ok("a picked model that Isekai Zero dropped falls back to its suggestion", calls.slice(mark).every(c => c.model === "test-model"), calls.slice(mark).map(c => c.model));
-await onPlayerDelete({ player: { id: "p1" }, guest: null, db }); ok("deleting a player's data removes the run", !rows.has("p1"));
+
+// ---- alpha testing: the box that asks to share runs, the full transcript, and reports
+{ mem.delete("models:text"); const st = (await call(open)).result; ok("until the player answers the box, the game says nobody has asked", st.share === null, st.share);
+  ok("nothing is shared before a yes", sharedTurns.length === 0, sharedTurns.length);
+  try { await consent({ data: { share: true }, player: null, db, refuse }); ok("a guest can't answer for anyone", false); } catch (e) { ok("a guest can't answer for anyone", e.reason === "sign_in", e.reason); }
+  const no = (await call(consent, { share: false })).result; ok("a no is kept", no.share === false && (await call(open)).result.share === false && sharing.get("p1").share === 0);
+  await call(turn, { text: "I look around", n: JSON.parse(rows.get("p1").data).moves }); ok("a turn after a no shares nothing", sharedTurns.length === 0);
+  const yes = (await call(consent, { share: true })).result; ok("a yes is kept", yes.share === true && sharing.get("p1").share === 1 && (await call(open)).result.share === true);
+  await call(choose, { mode: "lite", models: { write: "thinker", read: "cheap" } });
+  const sb = (await call(begin, { diff: "hard", seed: "SHARE1" })).result; ok("the answer goes with the player to the next ship", sb.share === true);
+  const s1 = await call(turn, { text: "I look around my quarters", n: sb.moves }), s2 = await call(turn, { text: "I sit on the bunk", n: s1.result.moves }), run = JSON.parse(rows.get("p1").data);
+  ok("every turn of a shared run is kept whole", sharedTurns.length === 2 && sharedTurns.every(r => r.player_id === "p1" && r.run_id === run.id && r.seed === "SHARE1" && r.diff === "hard" && r.mode === "lite"), sharedTurns.map(r => [r.run_id, r.n, r.seed, r.mode]));
+  const kept1 = JSON.parse(sharedTurns[0].turn), models1 = JSON.parse(sharedTurns[0].models);
+  ok("the transcript has the move, the passage and the game's record of the turn", kept1.you === "I look around my quarters" && /storm lights/.test(kept1.out) && kept1.read && Array.isArray(kept1.events) && kept1.wrote?.some(w => /^Scene: /.test(w)), kept1);
+  ok("it says which model did each job and what the turn cost", models1.read === "cheap" && models1.write === "thinker" && sharedTurns[0].arcane > 0, [models1, sharedTurns[0].arcane]);
+  ok("the turn numbers run in order", sharedTurns[0].n === 1 && sharedTurns[1].n === 2, sharedTurns.map(r => r.n));
+  ok("the page is sent none of it", !/SHARE1/.test(JSON.stringify(s1) + JSON.stringify(s2)));
+  const r1 = (await call(report, { text: "  The door said locked but I had the key.  " })).result;
+  ok("a report is kept with its run and turn", r1.sent && r1.shared && reports.length === 1 && reports[0].note === "The door said locked but I had the key." && reports[0].run_id === run.id && reports[0].n === 2, reports);
+  try { await call(report, { text: "   " }); ok("an empty report is refused", false); } catch (e) { ok("an empty report is refused", e.reason === "empty", e.reason); }
+  for (let i = 0; i < 19; i++) await call(report, { text: "again " + i });
+  try { await call(report, { text: "one too many" }); ok("reports are capped for a day", false); } catch (e) { ok("reports are capped for a day", e.reason === "too_many" && reports.length === 20, [e.reason, reports.length]); }
+  ok("a long report is cut to a thousand characters", (await (async () => { reports.length = 0; await call(report, { text: "x".repeat(5000) }); return reports[0].note.length; })()) === 1000);
+  await call(consent, { share: false });
+  ok("taking the yes back removes what was shared", sharedTurns.length === 0 && reports.length === 0 && sharing.get("p1").share === 0, [sharedTurns.length, reports.length]);
+  await call(consent, { share: true }); await call(turn, { text: "I stand up", n: JSON.parse(rows.get("p1").data).moves }); await call(report, { text: "note" });
+  await call(choose, { mode: "max", models: { write: "", read: "cheap", direct: "", check: "cheap" } }); }
+await onPlayerDelete({ player: { id: "p1" }, guest: null, db }); ok("deleting a player's data removes the run, the answer, the transcript and the reports", !rows.has("p1") && !sharing.has("p1") && sharedTurns.length === 0 && reports.length === 0, [rows.has("p1"), sharing.has("p1"), sharedTurns.length, reports.length]);
 console.log("bad", bad);

@@ -30,7 +30,9 @@ const shown = (run, t) => ({ you: t.you, out: t.out, ooc: t.ooc || undefined, ev
 // The seed never goes to the page: with it and the game's code a ship can be rebuilt and read. The page gets a tag that only tells one ship from another.
 const tag = seed => { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return "S" + (h >>> 0).toString(36).toUpperCase(); };
 const seen = run => { const v = Story.view(run); return { ...v, seed: tag(run.seed) }; };
-const state = run => ({ view: seen(run), log: run.log.map(t => shown(run, t)), moves: run.moves || 0, spent: run.spent || null });
+// share: true or false once the player has answered the alpha box, and null until then.
+const state = run => ({ view: seen(run), log: run.log.map(t => shown(run, t)), moves: run.moves || 0, spent: run.spent || null, share: typeof run.share === "boolean" ? run.share : null });
+const newId = () => Array.from({ length: 16 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]).join("");
 
 // What a player has chosen: how the game is played, a model for each job ("" is the one the game would pick), and whether the writer thinks first.
 //   max:  four jobs, each in a call of its own and on its own model.
@@ -59,7 +61,9 @@ const save = (db, id, run) => db.upsert("runs", { player_id: id, data: JSON.stri
 
 function fresh({ seed, diff, into }) {
   const s = typeof seed === "string" && /^[A-Za-z0-9]{1,12}$/.test(seed) ? seed.toUpperCase() : newSeed();
-  return Story.begin(s, DIFFS.includes(diff) ? diff : "normal", "", into === "men" ? "men" : "women");
+  const run = Story.begin(s, DIFFS.includes(diff) ? diff : "normal", "", into === "men" ? "men" : "women");
+  if (!run.errors) run.id = newId();              // tells one run from another in what a player shares
+  return run;
 }
 
 // The player's run, or a new one on Normal when they have none.
@@ -76,6 +80,7 @@ export async function begin({ data, player, db, refuse }) {
   const old = await load(db, id), run = fresh(data || {});
   if (run.errors) throw refuse("That ship couldn't be built. Try another seed.", "bad_ship");
   if (old?.set) run.set = chosen(old);            // what the player chose goes with them to the next ship
+  if (typeof old?.share === "boolean") run.share = old.share;
   await save(db, id, run);
   return state(run);
 }
@@ -144,6 +149,8 @@ export async function turn({ data, player, db, ai, memory, send, refuse }) {
   const tell = piece => send(JSON.stringify(piece) + "\n");
   const spent = run.spent ||= { calls: 0, arcane: 0 };
   const paid = usage => { spent.calls++; spent.arcane = Math.round((spent.arcane + (usage?.arcane || 0)) * 10000) / 10000; };
+  const used = {}, before = spent.arcane;          // which model really did each job this turn, and what the turn cost
+  if (!run.id) run.id = newId();
   const set = chosen(run), list = await catalog(ai, memory), bare = set.mode === "bare", lite = set.mode === "lite";
   // Whose model does a call: in Bare the reader's does everything, and in Lite the writer's also plans and keeps the record.
   const seat = job => bare ? "read" : lite && job !== "read" ? "write" : job;
@@ -151,7 +158,8 @@ export async function turn({ data, player, db, ai, memory, send, refuse }) {
   // Thinking is paid for as writing, so it's switched off where the model allows, unless the player asked the writer to think.
   const body = (job, p, more = 0) => {
     const want = set.models[seat(job)], m = list.list.find(x => x.id === want) || list.list.find(x => x.id === MODELS[seat(job)]);
-    const b = { model: m ? m.id : MODELS[seat(job)] || list.default, max_tokens: MAX_TOKENS[job] + more, messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }] };
+    used[job] = m ? m.id : MODELS[seat(job)] || list.default;
+    const b = { model: used[job], max_tokens: MAX_TOKENS[job] + more, messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }] };
     const info = m || list.list.find(x => x.id === b.model), think = job === "write" && set.think;
     if (info?.thinks) { if (!think && info.off) b.reasoning_effort = "none"; else { if (!think) b.reasoning_effort = "minimal"; b.max_tokens += THINK_ROOM; } }
     return b;
@@ -204,11 +212,42 @@ export async function turn({ data, player, db, ai, memory, send, refuse }) {
   // The checker reads the passage behind the player and keeps the record of ordinary things straight.
   // In Lite the writer's own record came with the passage and is settled here without another call. Bare keeps no record.
   if (!t.ooc && !bare) { try { await Story.check(run, t, lite ? async () => null : async p => object(await ask("check", p))); await save(db, id, run); } catch (e) { if (e?.code === "allowance_needed" || e?.code === "no_balance") throw e; } }
+  if (run.share === true) await keep(db, id, run, t, { mode: set.mode, models: used, note: unread ? "unread" : "" }, Math.round((spent.arcane - before) * 10000) / 10000);
   return { entry: shown(run, t), view: seen(run), moves: run.moves, note: unread ? "The game couldn't read that move as written, so it took the plainest reading." : "", spent };
+}
+
+// ---------- alpha testing: sharing runs with the creator, and reporting a problem ----------
+const SHARED = ["shared_turns", "reports"];
+// The player's answer to the box that opens with the game, or a change of mind in Settings. A no removes what was shared.
+export async function consent({ data, player, db, refuse }) {
+  const id = need(player, refuse), share = data?.share === true;
+  let run = await load(db, id); if (!run) run = fresh({});
+  run.share = share; await save(db, id, run);
+  await db.upsert("sharing", { player_id: id, share: share ? 1 : 0, asked_at: Date.now() }, { on: "player_id" });
+  if (!share) for (const t of SHARED) await db.query(`DELETE FROM ${t} WHERE player_id = ?`, [id]);
+  return { share };
+}
+// What a player types under Report a problem. It's kept with the run and turn it came from.
+export async function report({ data, player, db, refuse }) {
+  const id = need(player, refuse), note = String(data?.text ?? "").trim().slice(0, 1000);
+  if (!note) throw refuse("Write what went wrong first.", "empty");
+  const had = await db.first("SELECT COUNT(*) AS n FROM reports WHERE player_id = ? AND at > ?", [id, Date.now() - 86400000]);
+  if ((had?.n || 0) >= 20) throw refuse("That's a lot of reports for one day. Thank you. Try again tomorrow.", "too_many");
+  const run = await load(db, id);
+  await db.insert("reports", { id: newId(), player_id: id, run_id: run?.id || null, n: run?.moves ?? null, at: Date.now(), note });
+  return { sent: true, shared: run?.share === true };
+}
+// One turn of a shared run, whole: nothing held back, since this goes to the creator and not to the page.
+async function keep(db, id, run, t, used, arcane) {
+  try {
+    const turn = JSON.stringify({ you: t.you, out: t.out, ooc: t.ooc || undefined, read: t.read, events: t.events, rolls: t.rolls, wrote: t.wrote, kept: t.kept, at: t.at, health: run.g.health, over: run.g.over || undefined, note: used.note || undefined });
+    await db.query("INSERT INTO shared_turns (run_id, n, player_id, at, seed, diff, mode, models, arcane, turn) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (run_id, n) DO UPDATE SET at = excluded.at, mode = excluded.mode, models = excluded.models, arcane = excluded.arcane, turn = excluded.turn",
+      [run.id, run.moves, id, Date.now(), run.seed, run.diff, used.mode, JSON.stringify(used.models), arcane, turn]);
+  } catch {}                                      // a transcript that fails to save never costs the player their turn
 }
 
 // "Delete all my data" in the player's Isekai Zero menu.
 export async function onPlayerDelete({ player, guest, db }) {
   const id = player ? player.id : guest?.id;
-  if (id) await db.query("DELETE FROM runs WHERE player_id = ?", [id]);
+  if (id) for (const t of ["runs", "sharing", ...SHARED]) await db.query(`DELETE FROM ${t} WHERE player_id = ?`, [id]);
 }

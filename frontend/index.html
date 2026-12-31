@@ -86,6 +86,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
       <button data-open="m-help" class="late" hidden>Manual</button>
       <button data-open="m-set" class="late" hidden>Settings</button>
       <button data-open="m-link" class="late" hidden>Models<small id="link-now"></small></button>
+      <button data-open="m-bug" class="late" hidden>Report a problem</button>
       <button data-open="m-links" class="late" id="go-links" hidden>Links and credits</button>
       <button id="go-film" hidden>Watch the opening</button>
       <button id="account" hidden>Account and Arcane</button>
@@ -300,6 +301,10 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
       <label class="choice"><input type="checkbox" id="see-code"><span><b>Show what the code decided</b>Lists how each move was read, what the code ruled, every roll and what went on record, under the story.</span></label>
       <div class="spoil"><button type="button" id="go-tools">Ship tools</button><span><b>Spoilers.</b> They show the whole ship, with every boss, key and survivor on it.</span></div>
     </fieldset>
+    <fieldset id="set-share"><legend>Alpha testing</legend>
+      <label class="choice"><input type="checkbox" id="share-on"><span><b>Share my runs with the creator</b>What you type, the story written back, the game's record of each turn, the models you picked and what a turn cost. It's how bugs get found. Turning it off removes what was shared.</span></label>
+      <p id="share-say" aria-live="polite"></p>
+    </fieldset>
     <fieldset><legend>Screen</legend>
       <label class="choice"><input type="checkbox" id="see-fx" checked><span><b>Old equipment</b>Scanlines and interference on the instruments. Never on the story.</span></label>
     </fieldset>
@@ -315,6 +320,13 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
 .hits button small{display:block;margin-top:2px;font-weight:400}.hits p{padding:10px 12px;margin:0;font-size:15px;color:var(--soft)}
 #link-out{display:grid;gap:12px}#link-out:empty{display:none}#link-out div{padding:11px 13px;background:var(--panel);border:1px solid var(--line)}#link-out b{display:block;font:700 14px/1.4 var(--mono);color:var(--green)}#link-out .bad b{color:var(--red)}#link-out p{margin:4px 0 0;overflow-wrap:anywhere}
 </style>
+  <form class="sheet" id="m-bug" hidden novalidate>
+    <h2>Report a problem</h2>
+    <p>Say what went wrong, in your own words: what you typed, what you expected and what happened. It's sent with the turn you're on.</p>
+    <textarea id="bug-text" rows="6" maxlength="1000" aria-label="What went wrong" placeholder="What went wrong?" style="width:100%;padding:10px 12px;border:1px solid var(--hot);border-radius:2px;background:#090E0B;color:var(--text);font:16px/1.45 var(--mono);resize:vertical"></textarea>
+    <p id="bug-say" aria-live="polite"></p>
+    <div class="row"><button class="main" id="bug-send">Send</button><button type="button" data-open="m-home">Back</button></div>
+  </form>
   <form class="sheet" id="m-link" hidden novalidate>
     <h2>Models</h2>
     <p id="link-first" hidden>Set this up before you start. An AI model writes the story, and this is where you pick one. Without it you still get the ship, the fights and the rules, told in a few plain lines.</p>
@@ -870,6 +882,8 @@ const middle = () => !!V && !V.over && (V.turn > 0 || begun === V.seed);    // a
 function sheet(id, quiet) {
   sheets.forEach(e => { e.hidden = e.id !== id; }); home.scrollTop = 0;
   if (id === "m-link") linkUp();
+  if (id === "m-bug") { $("bug-say").textContent = Engine.share ? "" : "Your runs aren't shared, so this goes without a transcript. You can turn sharing on in Settings."; }
+  if (id === "m-set" && $("share-on")) { $("share-on").checked = !!Engine.share; $("share-say").textContent = ""; }
   if (id === "m-new") { $("m-oops").textContent = ""; $("m-warn").textContent = middle() ? (V.turn ? `You're ${plural(V.turn, "turn", "turns")} into a run.` : "You've already started a run.") + " Starting a new one replaces it." : ""; }
   if (!quiet) ($(id).querySelector("input:checked") || (id === "m-home" && middle() ? $("go-on") : [...$(id).querySelectorAll("button")].find(b => !b.hidden)))?.focus({ preventScroll: true });
 }
@@ -898,6 +912,11 @@ home.addEventListener("keydown", e => {
   if (step && at >= 0) { e.preventDefault(); list[(at + step + list.length) % list.length].focus(); }
 });
 $("to-menu").addEventListener("click", () => openMenu());
+// Alpha testing: the sharing switch in Settings and the problem report. Both only exist where the game is played on a server.
+if (Engine.consent) {
+  $("share-on").addEventListener("change", async e => { e.stopPropagation(); const want = e.target.checked; try { e.target.checked = !!(await Engine.consent(want)); $("share-say").textContent = e.target.checked ? "Shared from your next move. Thank you." : "Sharing is off, and what was shared has been removed."; } catch { e.target.checked = !want; $("share-say").textContent = "That couldn't be saved. Try again in a moment."; } });
+  $("m-bug").addEventListener("submit", async e => { e.preventDefault(); const box = $("bug-text"), text = box.value.trim(); if (!text) { $("bug-say").textContent = "Write what went wrong first."; return; } $("bug-send").disabled = true; const r = await Engine.report(text); $("bug-send").disabled = false; if (r.error) { $("bug-say").textContent = r.error; return; } box.value = ""; $("bug-say").textContent = "Sent. Thank you."; });
+} else { $("set-share").hidden = true; document.querySelector('[data-open="m-bug"]').style.display = "none"; }
 $("spent").addEventListener("click", () => { openMenu(true); first = false; sheet("m-link"); });   // straight to where the models are picked
 $("go-on").addEventListener("click", () => { tab(true); closeMenu(); });
 $("m-new").addEventListener("submit", async e => {

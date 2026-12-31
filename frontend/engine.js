@@ -1,8 +1,8 @@
 // The page's side of the game on Isekai Zero. It holds no rules, no ship and no prompts: it sends what the player typed
 // to the server and shows what comes back. The page was written against this same small set of calls, so nothing else changes.
 const Engine = (() => {
-  let moves = 0, spent = null;
-  const keep = s => { if (typeof s.moves === "number") moves = s.moves; if (s.spent !== undefined) spent = s.spent; return s; };
+  let moves = 0, spent = null, share = null;
+  const keep = s => { if (typeof s.moves === "number") moves = s.moves; if (s.spent !== undefined) spent = s.spent; if (typeof s.share === "boolean") share = s.share; return s; };
   const sorry = e => {
     if (e?.code === "refused") return e.message;
     if (e?.code === "no_balance") return "You're out of Arcane, so the game can't ask a model. Nothing was played.";
@@ -23,6 +23,23 @@ const Engine = (() => {
       box.append(h, p, q, b); document.body.append(box);
     });
   }
+  // Alpha testing. The first time the game opens it asks, in a box nobody can miss, whether the creator may read the
+  // player's runs. The answer is kept on the server and can be changed in Settings. On release this box goes.
+  function alpha() {
+    return new Promise(done => {
+      const box = document.createElement("div"); box.id = "alpha"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "alpha-h");
+      box.style.cssText = "position:fixed;inset:0;z-index:98;display:grid;place-content:center;gap:16px;padding:26px;background:#0b0f10f2;color:#d8e2df;font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif;overflow:auto";
+      const h = document.createElement("h1"); h.id = "alpha-h"; h.textContent = "This is an alpha"; h.style.cssText = "margin:0;font:400 28px/1.15 'Saira Stencil One',system-ui,sans-serif;letter-spacing:.05em;color:#B8D98A";
+      const p = t => { const e = document.createElement("p"); e.style.cssText = "margin:0;max-width:32em"; e.textContent = t; return e; };
+      const small = p("What gets shared: what you type, the story the game writes back, the game's own record of each turn, the models you picked and what a turn cost. Nothing else from your account. You can change your answer any time in Settings, and a no removes what was shared."); small.style.cssText += ";font-size:14px;opacity:.75";
+      const row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;margin-top:4px";
+      const btn = (text, main, yes) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.style.cssText = "min-height:46px;padding:10px 22px;font:inherit;font-weight:700;border-radius:3px;cursor:pointer;" + (main ? "color:#0b0f10;background:#E2EB9A;border:0" : "color:#E2EB9A;background:none;border:1px solid #E2EB9A"); b.addEventListener("click", () => { box.remove(); done(yes); }); return b; };
+      const yes = btn("Share my runs", true, true);
+      row.append(yes, btn("No thanks", false, false));
+      box.append(h, p("Hey. This is an alpha game using an alpha feature."), p("This part is completely optional, but letting me see the transcripts of your runs means we can fix the bugs."), p("On release this box goes away and becomes a small Report a bug option. It won't be a big menu in your face when you start."), small, row);
+      document.body.append(box); yes.focus();
+    });
+  }
   return {
     tools: false,                      // the ship's layout stays on the server, so there is no Ship screen here
     get run() { return spent ? { spent: { calls: spent.calls, arcane: spent.arcane } } : null; },
@@ -30,8 +47,13 @@ const Engine = (() => {
     async open() {
       const { player } = await isekai.player.get();
       if (!player) await gate();
-      return keep(await isekai.server.call("open", {}));
+      const s = keep(await isekai.server.call("open", {}));
+      if (s.share === null) { const yes = await alpha(); try { share = (await isekai.server.call("consent", { share: yes })).share; } catch { share = null; } }   // unanswered if it didn't save, so it's asked again next time
+      return s;
     },
+    get share() { return share; },
+    async consent(yes) { share = (await isekai.server.call("consent", { share: !!yes })).share; return share; },
+    async report(text) { try { return await isekai.server.call("report", { text }); } catch (e) { return { error: sorry(e) }; } },
     async begin({ seed, diff, into } = {}) {
       try { return keep(await isekai.server.call("begin", { seed, diff, into })); }
       catch (e) { return { errors: [sorry(e)] }; }
