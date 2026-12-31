@@ -306,7 +306,8 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
       <div class="spoil" style="padding-top:4px"><button type="button" data-open="m-log">Chief's log</button><span>Every entry of this run so far.</span></div>
     </fieldset>
     <fieldset id="set-share"><legend>Alpha testing</legend>
-      <label class="choice"><input type="checkbox" id="share-on"><span><b>Share my runs with the creator</b>What you type, the story written back, the game's record of each turn, the models you picked and what a turn cost. It's how bugs get found. Turning it off removes what was shared.</span></label>
+      <p class="wu-say">The game is in test mode. While you play, the creator can read your runs: what you type, the story written back, the game's record of each turn, the models you picked and what a turn cost.</p>
+      <p><button type="button" id="share-off">Stop sharing and exit</button></p>
       <p id="share-say" aria-live="polite"></p>
       <p><a class="linkbtn" href="writeup.html">How the game works: the full write-up</a></p>
       <p class="wu-say">The working notes on how each turn is made, for checking the game against. Alpha only. It gives away how the ship is built.</p>
@@ -905,8 +906,7 @@ function sheet(id, quiet) {
   if (id === "m-link") linkUp();
   if (id === "m-save") slotsUp();
   if (id === "m-log") logUp();
-  if (id === "m-bug") { $("bug-say").textContent = Engine.share ? "" : "Your runs aren't shared, so this goes without a transcript. You can turn sharing on in Settings."; }
-  if (id === "m-set" && $("share-on")) { $("share-on").checked = !!Engine.share; $("share-say").textContent = ""; }
+  if (id === "m-set") $("share-say").textContent = "";
   if (id === "m-new") { $("m-oops").textContent = ""; $("m-warn").textContent = middle() ? (V.turn ? `You're ${plural(V.turn, "turn", "turns")} into a run.` : "You've already started a run.") + " Starting a new one replaces it." : ""; }
   if (!quiet) ($(id).querySelector("input:checked") || (id === "m-home" && middle() ? $("go-on") : [...$(id).querySelectorAll("button")].find(b => !b.hidden)))?.focus({ preventScroll: true });
 }
@@ -964,8 +964,8 @@ async function logUp() {
 }
 if (!Engine.slots) { $("go-save").style.display = "none"; $("set-log").hidden = true; }
 // Alpha testing: the sharing switch in Settings and the problem report. Both only exist where the game is played on a server.
-if (Engine.consent) {
-  $("share-on").addEventListener("change", async e => { e.stopPropagation(); const want = e.target.checked; try { e.target.checked = !!(await Engine.consent(want)); $("share-say").textContent = e.target.checked ? "Shared from your next move. Thank you." : "Sharing is off, and what was shared has been removed."; } catch { e.target.checked = !want; $("share-say").textContent = "That couldn't be saved. Try again in a moment."; } });
+if (Engine.leave) {
+  $("share-off").addEventListener("click", async e => { e.stopPropagation(); if (!confirm("Stop sharing and exit? What you've shared is removed. Your run is kept.")) return; try { await Engine.leave(); } catch { $("share-say").textContent = "That couldn't be saved. Try again in a moment."; } });
   $("m-bug").addEventListener("submit", async e => { e.preventDefault(); const box = $("bug-text"), text = box.value.trim(); if (!text) { $("bug-say").textContent = "Write what went wrong first."; return; } $("bug-send").disabled = true; const r = await Engine.report(text); $("bug-send").disabled = false; if (r.error) { $("bug-say").textContent = r.error; return; } box.value = ""; $("bug-say").textContent = "Sent. Thank you."; });
 } else { $("set-share").hidden = true; document.querySelector('[data-open="m-bug"]').style.display = "none"; }
 $("spent").addEventListener("click", () => { openMenu(true); first = false; sheet("m-link"); });   // straight to where the models are picked

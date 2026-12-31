@@ -186,6 +186,7 @@ export async function turn({ data, player, db, ai, memory, send, refuse }) {
   const run = await load(db, id);
   if (!run) throw refuse("There's no run to play. Start a new game.", "no_run");
   if (run.g.over) throw refuse("This run is over. Start a new game.", "over");
+  if (run.share !== true) throw refuse("The game is in test mode. Open it again and accept to play.", "test_terms");
 
   // The same move sent twice (a second press, or the platform calling again after the player allowed more Arcane)
   // is answered with the turn that was already played. It is never played twice.

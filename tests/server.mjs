@@ -50,6 +50,9 @@ const hard = (await call(begin, { diff: "hard", into: "men", seed: "abc123" })).
 ok("begin takes a difficulty and a seed", JSON.parse(rows.get("p1").data).diff === "hard" && JSON.parse(rows.get("p1").data).seed === "ABC123" && hard.view.difficulty === "hard", hard.view.difficulty);
 ok("begin ignores rules sent by a page", JSON.parse(rows.get("p1").data).rules === "");
 
+ok("until the player answers the box, the game says nobody has asked", first.share === null && hard.share === null, [first.share, hard.share]);
+try { await call(turn, { text: "I look around my quarters", n: hard.moves }); ok("no turn is played before the test terms are accepted", false); } catch (e) { ok("no turn is played before the test terms are accepted", e.reason === "test_terms", e.reason); }
+await call(consent, { share: true });
 const t1 = await call(turn, { text: "I look around my quarters", n: hard.moves });
 ok("a turn returns a passage", /quarters/.test(t1.result.entry.out), t1.result.entry);
 ok("the passage arrives in pieces", t1.pieces.filter(p => p.t).length > 3 && t1.pieces.some(p => p.v) && t1.pieces.some(p => p.s));
@@ -134,11 +137,10 @@ await call(turn, { text: "I wait", n: JSON.parse(rows.get("p1").data).moves });
 ok("a picked model that Isekai Zero dropped falls back to its suggestion", calls.slice(mark).every(c => c.model === "test-model"), calls.slice(mark).map(c => c.model));
 
 // ---- alpha testing: the box that asks to share runs, the full transcript, and reported()
-{ mem.delete("models:text"); const st = (await call(open)).result; ok("until the player answers the box, the game says nobody has asked", st.share === null, st.share);
-  ok("nothing is shared before a yes", shared().length === 0, shared().length);
+{ mem.delete("models:text"); sqlRun("DELETE FROM shared_turns");
   try { await consent({ data: { share: true }, player: null, db, refuse }); ok("a guest can't answer for anyone", false); } catch (e) { ok("a guest can't answer for anyone", e.reason === "sign_in", e.reason); }
   const no = (await call(consent, { share: false })).result; ok("a no is kept", no.share === false && (await call(open)).result.share === false && sharing.get("p1").share === 0);
-  await call(turn, { text: "I look around", n: JSON.parse(rows.get("p1").data).moves }); ok("a turn after a no shares nothing", shared().length === 0);
+  try { await call(turn, { text: "I look around", n: JSON.parse(rows.get("p1").data).moves }); ok("a no stops play", false); } catch (e) { ok("a no stops play, and nothing is shared", e.reason === "test_terms" && shared().length === 0, e.reason); }
   const yes = (await call(consent, { share: true })).result; ok("a yes is kept", yes.share === true && sharing.get("p1").share === 1 && (await call(open)).result.share === true);
   await call(choose, { mode: "lite", models: { write: "thinker", read: "cheap" } });
   const sb = (await call(begin, { diff: "hard", seed: "SHARE1" })).result; ok("the answer goes with the player to the next ship", sb.share === true);
@@ -161,7 +163,7 @@ ok("a picked model that Isekai Zero dropped falls back to its suggestion", calls
   await call(choose, { mode: "max", models: { write: "", read: "cheap", direct: "", check: "cheap" } }); }
 
 // ---- the Chief's log: an entry every 30 story turns, on a save and at the end, and the writer works from its facts
-{ mem.delete("models:text"); await call(consent, { share: false }); await call(choose, { mode: "max", models: { write: "thinker", read: "cheap", direct: "", check: "cheap" } });
+{ mem.delete("models:text"); await call(choose, { mode: "max", models: { write: "thinker", read: "cheap", direct: "", check: "cheap" } });
   const R = () => JSON.parse(rows.get("p1").data), isLog = c => c.messages[0].content.startsWith("You keep the log"), writerOf = l => l.filter(c => job(c) === "write" && !isLog(c)).at(-1);
   let st = (await call(begin, { diff: "normal", seed: "LOG001" })).result; logs.n = 0;
   ok("a run has its own id, a seat for the Chief and an empty log", R().id && R().seats.chief === "p1" && Array.isArray(R().entries) && count("seats") === 1 && count("playing") === 1 && count("games") === 1, [R().id, R().seats, count("seats"), count("games")]);

@@ -23,20 +23,36 @@ const Engine = (() => {
       box.append(h, p, q, b); document.body.append(box);
     });
   }
-  // Alpha testing. The first time the game opens it asks, in a box nobody can miss, whether the creator may read the
-  // player's runs. The answer is kept on the server and can be changed in Settings. On release this box goes.
+  // Alpha testing. The game is in test mode, and playing it means the creator can read the runs. The box opens with the
+  // game until the player accepts, and there is no playing without it: the other button leaves. On release this box goes.
+  const sheet = (id, label) => { const box = document.createElement("div"); box.id = id; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", label);
+    box.style.cssText = "position:fixed;inset:0;z-index:98;display:grid;place-content:center;gap:16px;padding:26px;background:#0b0f10;color:#d8e2df;font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif;overflow:auto"; return box; };
+  const head = (id, text) => { const h = document.createElement("h1"); h.id = id; h.textContent = text; h.style.cssText = "margin:0;font:400 28px/1.15 'Saira Stencil One',system-ui,sans-serif;letter-spacing:.05em;color:#B8D98A"; return h; };
+  const para = t => { const e = document.createElement("p"); e.style.cssText = "margin:0;max-width:32em"; e.textContent = t; return e; };
+  // Leaving. A page can't close its own tab, so this covers the game and stays there. Nothing behind it can be reached.
+  function left(removed) {
+    return new Promise(() => {
+      document.getElementById("alpha")?.remove();
+      const box = sheet("left", "left-h"); box.style.zIndex = 100;
+      for (const e of document.body.children) e.inert = true;
+      box.append(head("left-h", "You've left the test"), para(removed ? "Sharing is off and what you shared has been removed. Your run is kept." : "Nothing was shared."), para("You can close this tab. To play, open the game again and accept."));
+      document.body.append(box); box.tabIndex = -1; box.focus();
+    });
+  }
   function alpha() {
     return new Promise(done => {
-      const box = document.createElement("div"); box.id = "alpha"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "alpha-h");
-      box.style.cssText = "position:fixed;inset:0;z-index:98;display:grid;place-content:center;gap:16px;padding:26px;background:#0b0f10f2;color:#d8e2df;font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif;overflow:auto";
-      const h = document.createElement("h1"); h.id = "alpha-h"; h.textContent = "This is an alpha"; h.style.cssText = "margin:0;font:400 28px/1.15 'Saira Stencil One',system-ui,sans-serif;letter-spacing:.05em;color:#B8D98A";
-      const p = t => { const e = document.createElement("p"); e.style.cssText = "margin:0;max-width:32em"; e.textContent = t; return e; };
-      const small = p("What gets shared: what you type, the story the game writes back, the game's own record of each turn, the models you picked and what a turn cost. Nothing else from your account. You can change your answer any time in Settings, and a no removes what was shared."); small.style.cssText += ";font-size:14px;opacity:.75";
+      const box = sheet("alpha", "alpha-h");
+      const small = para("What gets shared: what you type, the story the game writes back, the game's own record of each turn, the models you picked and what a turn cost. Nothing else from your account. You can stop in Settings at any time. That removes what was shared and closes the game."); small.style.cssText += ";font-size:14px;opacity:.75";
       const row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;margin-top:4px";
-      const btn = (text, main, yes) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.style.cssText = "min-height:46px;padding:10px 22px;font:inherit;font-weight:700;border-radius:3px;cursor:pointer;" + (main ? "color:#0b0f10;background:#E2EB9A;border:0" : "color:#E2EB9A;background:none;border:1px solid #E2EB9A"); b.addEventListener("click", () => { box.remove(); done(yes); }); return b; };
-      const yes = btn("Share my runs", true, true);
-      row.append(yes, btn("No thanks", false, false));
-      box.append(h, p("Hey. This is an alpha game using an alpha feature."), p("This part is completely optional, but letting me see the transcripts of your runs means we can fix the bugs."), p("On release this box goes away and becomes a small Report a bug option. It won't be a big menu in your face when you start."), small, row);
+      const btn = (text, main, go) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.style.cssText = "min-height:46px;padding:10px 22px;font:inherit;font-weight:700;border-radius:3px;cursor:pointer;" + (main ? "color:#0b0f10;background:#E2EB9A;border:0" : "color:#E2EB9A;background:none;border:1px solid #E2EB9A"); b.addEventListener("click", go); return b; };
+      const say = para(""); say.setAttribute("aria-live", "polite"); say.style.color = "#E4AD52";
+      const yes = btn("Accept and play", true, async () => {
+        yes.disabled = true; say.textContent = "";
+        try { share = (await isekai.server.call("consent", { share: true })).share; } catch { share = null; }
+        if (share === true) { box.remove(); done(); } else { yes.disabled = false; say.textContent = "That couldn't be saved. Try again in a moment."; }
+      });
+      row.append(yes, btn("Exit", false, () => left(false)));
+      box.append(head("alpha-h", "Test mode"), para("Drifting Coffin is in test mode. It's an alpha game on an alpha feature."), para("There's a fixed limit on how much can be played. It comes out of the creator's own budget for testing, and when it's used up the game stops until it's filled again."), para("Playing in test mode means your runs are shared with the creator. Reading them is how the bugs get found and fixed. If that isn't for you, exit."), small, say, row);
       document.body.append(box); yes.focus();
     });
   }
@@ -48,7 +64,7 @@ const Engine = (() => {
       const { player } = await isekai.player.get();
       if (!player) await gate();
       const s = keep(await isekai.server.call("open", {}));
-      if (s.share === null) { const yes = await alpha(); try { share = (await isekai.server.call("consent", { share: yes })).share; } catch { share = null; } }   // unanswered if it didn't save, so it's asked again next time
+      if (s.share !== true) await alpha();   // every time the game opens, until it's accepted
       return s;
     },
     get share() { return share; },
@@ -57,7 +73,8 @@ const Engine = (() => {
     async save(slot) { try { return keep(await isekai.server.call("saveSlot", { slot })); } catch (e) { return { error: sorry(e) }; } },
     async load(slot) { try { return keep(await isekai.server.call("loadSlot", { slot })); } catch (e) { return { error: sorry(e) }; } },
     async entries() { try { return (await isekai.server.call("entries", {})).entries; } catch { return null; } },
-    async consent(yes) { share = (await isekai.server.call("consent", { share: !!yes })).share; return share; },
+    // Stopping in Settings: what was shared is removed, and the game closes.
+    async leave() { share = (await isekai.server.call("consent", { share: false })).share; return left(true); },
     async report(text) { try { return await isekai.server.call("report", { text }); } catch (e) { return { error: sorry(e) }; } },
     async begin({ seed, diff, into } = {}) {
       try { return keep(await isekai.server.call("begin", { seed, diff, into })); }

@@ -1,5 +1,5 @@
 // The audit holds back what the writer hid, and names it once it's found.
-import { begin, turn, open, choose } from "../backend/index.js";
+import { begin, turn, open, choose, consent } from "../backend/index.js";
 let bad = 0; const ok = (n, y, got) => { if (!y) { bad++; console.log("BAD", n, JSON.stringify(got)?.slice(0, 500)); } };
 import { makeDb } from "./db.mjs";
 const { db, rows } = makeDb(), mem = new Map();
@@ -10,7 +10,7 @@ const ai = { models: async () => ({ default: "m", data: [{ id: "m", kind: "text"
   return b.stream ? { async *[Symbol.asyncIterator]() { yield { choices: [{ delta: { content: text } }] }; }, final: async () => ({ usage: {} }) } : { choices: [{ message: { content: text } }], usage: {} }; } };
 const call = (fn, data) => fn({ data, player: { id: "p" }, db, ai, memory, refuse: (m, r) => Object.assign(new Error(m), { reason: r }), send: async () => {} });
 const run = () => JSON.parse(rows.get("p").data), put = r => rows.set("p", { data: JSON.stringify(r) });
-await call(choose, { mode: "max" });
+await call(choose, { mode: "max" }); await call(consent, { share: true });
 let found = 0, tried = 0;
 for (const seed of ["HELD01", "HELD02", "HELD03", "HELD04", "HELD05", "HELD06"]) {
   const b = await call(begin, { seed, diff: "normal" }); let r = run();
