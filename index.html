@@ -1182,7 +1182,7 @@ if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
 (() => {   // the Links page: whatever media.js lists under links, and the notice under them. With none listed, the button isn't there.
   const L = (typeof MEDIA !== "undefined" && Array.isArray(MEDIA.links) ? MEDIA.links : []).filter(l => l && l.name && /^https:\/\//.test(l.to || "")), go = document.getElementById("go-links"), list = document.getElementById("links-list");
   if (!go || !list) return;
-  
+  if (!L.length) { go.textContent = "Credits"; list.hidden = true; const sheet = document.getElementById("m-links"); sheet.querySelector("h2").textContent = "Credits"; sheet.querySelector(".cred-h").hidden = true; }   // with no links listed, the page is the credits alone
   for (const l of L) { const a = document.createElement("a"), b = document.createElement("b"); a.href = l.to; a.target = "_blank"; a.rel = "noopener"; a.className = "link-row"; b.textContent = l.name; a.append(b); if (l.note) { const sm = document.createElement("small"); sm.textContent = l.note; a.append(sm); } list.append(a); }
   document.getElementById("links-note").textContent = (typeof MEDIA !== "undefined" && MEDIA.notice) || "";
 })();

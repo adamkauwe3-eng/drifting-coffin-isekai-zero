@@ -6,12 +6,7 @@ const MEDIA = {
   still: "media/start.jpg",         // the picture on the main menu with "Push to start" on it. Pressing it plays the opening.
   menu: "",                         // a picture behind the main menu, in place of the drawn ship. JPG, PNG or WebP.
   // The Links page on the main menu. Each one is { name, to, note }. "to" has to start with https://. With none, there's no Links button.
-  links: [
-    { name: "Play the demo", to: "https://adamkauwe3-eng.github.io/Drifting-coffin-demo/", note: "The installable demo, online" },
-    { name: "Source on GitHub", to: "https://github.com/adamkauwe3-eng/Drifting-coffin-demo", note: "The demo's files, readme and credits" },
-    { name: "How it works", to: "https://claude.ai/artifact/Q4ao4KQfyQgbmRzuXo2Kmq", note: "The rules manifest: every system, table and test result" },
-    { name: "Declaration of original rules and systems", to: "https://claude.ai/artifact/HhsNtWkuLRjeiyH6H6dcm5", note: "The designer's dated record of what is new here" },
-  ],
+  links: [],
   // One line shown under the links: who made this and what may be done with it.
   notice: "Drifting Coffin, its rules, text, code and artwork \u00a9 2026 Adam Kauwe. All rights reserved.",
   // The manual's pages as pictures, by page number, 1 to 12. Tall ones, 3 wide by 4 high, PNG or WebP.
