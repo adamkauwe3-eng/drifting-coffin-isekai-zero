@@ -188,6 +188,28 @@ move: something the player hasn't seen yet, put in another unvisited room of thi
 
 ${CLUTTER}`;
 
+// Lite: the writer's call also does the checker's job, and the planner's when the place is new. The answer comes in marked
+// parts. The rules for each part are the planner's and the checker's own, word for word, so all three stay in step.
+const FOLD = `ONE MORE JOB
+Nobody keeps the record after you this time, so you do it yourself. Answer in marked parts and nothing else. Each marker is on a line of its own.
+
+@@STORY
+The passage, written exactly as everything above says.
+@@RECORD
+One JSON object on one line: {"new":[],"gone":[],"changed":[],"taken":[],"loot":[],"voices":[]}
+
+The record is what your own passage says about the ordinary things in this place, set against ON RECORD HERE at the end of the message. It never holds anything the passage doesn't say. Most passages change very little, so empty lists are a good answer.
+${CHECK.slice(CHECK.indexOf("\nnew: ") + 1)}`;
+const FOLD_PLAN = `PLAN THIS PLACE FIRST
+Nobody has planned this place, so you do that too, before you write. Start your answer with one more part, ahead of @@STORY:
+
+@@PLAN
+One JSON object on one line. Leave out anything you don't want.
+
+${DIRECT.slice(DIRECT.indexOf("The player has just come somewhere new."), DIRECT.lastIndexOf(CLUTTER)).trim()}
+
+Write the passage from your own scene and things. Nothing you ask for under door, find, hall or move goes in the passage: the game accepts or refuses each one after you answer, and what it accepts is there from the next turn. In @@RECORD leave new, gone and changed empty this once, since things already says what's here.`;
+
 // How the infected look and act, from the storyline. Goes to the narrator when there are any about.
 const INFECTED = `THE INFECTED
 The parasite settles along the spine and rebuilds whatever it can reach into something that moves, grips and cuts. Skin splits because there's more underneath than it was made to hold. Ribs open outward and learn to grab. Bone is the first thing it sharpens. They still look like who they were: the uniform hangs in the wrong places, the name badge is still on, one eye follows you the way a person's would.
@@ -766,11 +788,24 @@ const Story = (() => {
     return out.split('"').map((s, i, l) => i % 2 && i < l.length - 1 && /[.,!?\u2026\u2014-]$/.test(s) ? '[M]"' + s + '"' : i % 2 ? '"' + s + (i < l.length - 1 ? '"' : "") : s).join("");
   }
 
+  // The marked parts of a folded answer. An answer with no markers is all passage.
+  function unfold(text) {
+    const s = String(text || ""), obj = x => { const a = x.indexOf("{"), b = x.lastIndexOf("}"); if (a < 0 || b <= a) return null; try { const o = JSON.parse(x.slice(a, b + 1)); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch { return null; } };
+    const r = s.indexOf("@@RECORD"), body = r < 0 ? s : s.slice(0, r), st = body.indexOf("@@STORY"), pl = body.indexOf("@@PLAN");
+    let story = body, plan = null;
+    if (st >= 0) { story = body.slice(st + 7); if (pl >= 0 && pl < st) plan = obj(body.slice(pl + 6, st)); }
+    else if (pl >= 0) { const end = body.lastIndexOf("}"); plan = end > pl ? obj(body.slice(pl + 6, end + 1)) : null; story = plan ? body.slice(end + 1) : body.slice(pl + 6); }
+    return { plan, story: story.replace(/@@[A-Z]+/g, "").trim(), record: r < 0 ? null : obj(s.slice(r + 8)) };
+  }
+  const folded = (run, ship, prompt, planning) => ({ system: prompt.system + "\n\n" + FOLD, user: prompt.user + (planning ? "\n\n" + FOLD_PLAN + "\n\nWHAT YOU PLAN WITH\n" + planning.user : "") + "\n\n" + checkPrompt(run, ship, { out: "" }).user.split("\n\nTHE PASSAGE")[0].split("\n\n").slice(1).join("\n\n") });
+
   // One turn. The run handed in is changed only once the model has read the move.
   //   io.read({ system, user })   -> the JSON as an object, or null to fall back on plain reading
   //   io.direct({ system, user }) -> what the writer wants for a new place, as an object, or null
   //   io.write({ system, user })  -> the finished text, or "" to fall back on the plain events
   //   io.onView(view, t)   -> called as soon as the code has decided, before the writing
+  //   io.fold              -> true when the writer plans and keeps the record in the same call. io.write then gets the
+  //                           folded prompt and hands back the whole marked answer. io.direct isn't used.
   async function turn(run, typed, io = {}) {
     const ship = shipOf(run), text = String(typed).trim().slice(0, 1500);
     if (isOOC(text)) {                   // the clock doesn't move
@@ -844,17 +879,22 @@ const Story = (() => {
     // Somewhere new? The writer decides what it is first. If that fails, the turn goes on without it.
     let facts = [];
     const home = run.g.room === ship.start && !run.home;   // the opening covers how they got here, so this one only needs furnishing, once
-    if (io.direct && !run.g.over && (home || !run.g.set[G.placeKey(ship, run.g)])) {
-      if (home) run.home = 1;
-      const o = G.offers(ship, run.g), plan = await io.direct(directPrompt(run, ship, text, res.events, o));
+    // The plan goes through the game the same way whoever made it: the planner in a call of its own, or the writer along with the passage.
+    let planning = null, offer = null;
+    const build = async (o, plan) => {
       if (plan && typeof plan === "object") {
         const p = G.place(ship, run.g, plan); run.g = p.g; facts = p.facts;
         if (line(plan.scene)) { run.canon[o.key] = line(plan.scene, 480); (run.at ||= {})[o.key] = { x: run.g.x, y: run.g.y }; }
         const set = furnish(run, ship, o.key, plan.things);
         const wrote = penned(run, ship, plan);
-        t.wrote = [run.canon[o.key] && "Scene: " + run.canon[o.key], set.length && "Things: " + set.map(x => x.what || x).join("; "), p.got.length && "Added: " + p.got.join("; "), p.no.length && "Refused: " + p.no.join("; "), wrote.length && "Side quests written: " + wrote.join(" / ")].filter(Boolean);
+        t.wrote = [...(t.wrote || []), run.canon[o.key] && "Scene: " + run.canon[o.key], set.length && "Things: " + set.map(x => x.what || x).join("; "), p.got.length && "Added: " + p.got.join("; "), p.no.length && "Refused: " + p.no.join("; "), wrote.length && "Side quests written: " + wrote.join(" / ")].filter(Boolean);
         if (p.got.length && io.onView) try { await io.onView(view(run, ship), t); } catch {}   // a new door shows up on the map
       }
+    };
+    if ((io.direct || io.fold) && !run.g.over && (home || !run.g.set[G.placeKey(ship, run.g)])) {
+      if (home) run.home = 1;
+      offer = G.offers(ship, run.g); planning = directPrompt(run, ship, text, res.events, offer);
+      if (!io.fold) { await build(offer, await io.direct(planning)); planning = null; }
     }
     // The one thing on this ship that's only there for a player who knows it. Naming how the lock fails is the whole check, and it's the code that reads it.
     if (!run.g.over && run.g.room !== null && /^containment cells/i.test(ship.rooms[run.g.room].name) && !run.g.papers.includes("lock") && !G.visible(ship, run.g).some(e => e.awake) && KNOWS_LOCKS.test(text) && /\b(lock|latch|bolt|strike|maglock|door|cell)s?\b/i.test(text)) {
@@ -862,7 +902,7 @@ const Story = (() => {
       res.events.push("You look at the lock on the open cell the way you'd look at any lock on this ship, and it is any lock on this ship: a cargo-hold lock, the kind that lets go when its power drops so that nobody is ever shut in a hold. A cell needs the other kind, the kind that stays shut. Nobody forced this door. The backup power failed and it unlocked itself.");
     }
     const seen = res.events;
-    run.turns = (run.turns || 0) + 1; run.paced = !!io.direct;
+    run.turns = (run.turns || 0) + 1; run.paced = !!(io.direct || io.fold);
     const prompt = writePrompt(run, ship, text, seen, facts, hows[0] || "", res.yours);
     if (res.yours) {                     // nothing the code has a say in, so it doesn't look like a no
       if (io.write) t.events = seen;
@@ -871,16 +911,18 @@ const Story = (() => {
     t.at = G.whereAt(ship, run.g);
     run.log.push(t);
     if (run.log.length > 30) run.log.shift();          // keeps a save small
-    const id = run.g.room, told = io.write ? String(await io.write(prompt) || "").trim() : "";
+    const id = run.g.room, parts = io.fold && io.write ? unfold(await io.write(folded(run, ship, prompt, planning))) : null, told = parts ? parts.story : io.write ? String(await io.write(prompt) || "").trim() : "";
+    if (parts && planning) { if (parts.plan) await build(offer, parts.plan); else if (home) delete run.home; }   // an answer with no plan in it leaves the place to be planned next turn
     const no = told && res.events.find(e => e.includes(G.NOAID));
     t.out = voiced(run, no && !/\b(wounds?|bleed\w*|blood|bandag\w*|tourniquets?|dress\w*|kit|gauze|splints?|belt|strap|pressure|cloth|strips?|patch\w*|treat\w*|burns?)\b/i.test(told) ? told + "\n\n" + no : told) || res.events.join(" ") || (res.yours && res.yours !== "none" ? `You ${res.yours.replace(/[.!]+$/, "")}.` : "Nothing changes.");   // never a blank turn
     beat(run, t, told);
     if (told) due.add(t);
+    if (told && parts?.record) { vetted.clear(); vetted.set(t.out.replace(/\[M\]/g, "").trim(), parts.record); }   // the writer's own record is the check, and it's settled by the same code
     if (told && steps.some(a => !a.made && /\b(make|fashion|build|rig|craft|assemble|put together|sharpen|whittle|braid|knot|tie|tape|lash|twist|wrap|cut|tear|fold)\b/i.test(a.what))) rigged.add(t);
     if (told && id !== null && !run.notes[id]) run.notes[id] = told.slice(0, 500);
     return t;
   }
-  return { begin, turn, check, vet, view, shipOf, rulesOf };
+  return { begin, turn, check, vet, view, shipOf, rulesOf, unfold };
 })();
 if (typeof module !== "undefined") module.exports = Story;
 export default Story;

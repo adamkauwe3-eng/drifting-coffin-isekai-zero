@@ -13,3 +13,9 @@ export const MODEL_SECONDS = 3600;
 // Extra room in an answer for a model that can't be told not to think, or for a writer the player asked to think first.
 // Thinking counts toward the most a call may write.
 export const THINK_ROOM = 3000;
+
+// Extra room in the writer's answer in Lite, where it also carries the plan for a new place and the record.
+export const FOLD_ROOM = 800;
+
+// How a new player's game is played until they choose: "max", "lite" or "bare".
+export const MODE = "lite";

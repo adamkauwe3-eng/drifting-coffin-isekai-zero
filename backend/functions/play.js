@@ -3,7 +3,7 @@
 import Ship from "../lib/ship.js";
 import Game from "../lib/game.js";
 import Story from "../lib/story.js";
-import { MODELS, MAX_TOKENS, MODEL_SECONDS, THINK_ROOM } from "../config.js";
+import { MODELS, MAX_TOKENS, MODEL_SECONDS, THINK_ROOM, FOLD_ROOM, MODE } from "../config.js";
 
 const DIFFS = ["easy", "normal", "hard", "nightmare"];
 const newSeed = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
@@ -15,9 +15,12 @@ const tag = seed => { let h = 2166136261; for (const c of String(seed)) h = Math
 const seen = run => { const v = Story.view(run); return { ...v, seed: tag(run.seed) }; };
 const state = run => ({ view: seen(run), log: run.log.map(shown), moves: run.moves || 0, spent: run.spent || null });
 
-// What a player has chosen: a model for each job ("" is the one the game would pick), Lite mode, and whether the writer thinks first.
-const JOBS = ["write", "read", "direct", "check"];
-const chosen = run => { const s = run.set || {}, m = s.models || {}; return { models: Object.fromEntries(JOBS.map(j => [j, typeof m[j] === "string" ? m[j] : ""])), lite: !!s.lite, think: !!s.think }; };
+// What a player has chosen: how the game is played, a model for each job ("" is the one the game would pick), and whether the writer thinks first.
+//   max:  four jobs, each in a call of its own and on its own model.
+//   lite: two calls. One model reads the move. One plans the place if it's new, writes, and keeps the record.
+//   bare: one call on one model. The reader's line and the code's plain wording are the story.
+const JOBS = ["write", "read", "direct", "check"], MODES = ["max", "lite", "bare"];
+const chosen = run => { const s = run.set || {}, m = s.models || {}; return { mode: MODES.includes(s.mode) ? s.mode : MODE, models: Object.fromEntries(JOBS.map(j => [j, typeof m[j] === "string" ? m[j] : ""])), think: !!s.think }; };
 
 // The text models Isekai Zero has just now, with what each costs. Asked for once an hour.
 async function catalog(ai, memory) {
@@ -82,15 +85,15 @@ export async function choose({ data, player, db, ai, memory, refuse }) {
     if (m[j] !== "" && !c.list.some(x => x.id === m[j])) throw refuse("Isekai Zero doesn't list that model any more. Pick another.", "no_model");
     set.models[j] = m[j];
   }
-  if (typeof data?.lite === "boolean") set.lite = data.lite;
+  if (MODES.includes(data?.mode)) set.mode = data.mode;
   if (typeof data?.think === "boolean") set.think = data.think;
   run.set = set; await save(db, id, run);
   return { set };
 }
 
-// Lite mode: one small call a turn, on one model. The reader still grades the move and the code still decides it. The same
+// Bare: one small call a turn, on one model. The reader still grades the move and the code still decides it. The same
 // answer carries a line or two of story, and the code's plain wording tells the rest. Nothing is planned, written or checked.
-const LITE = `
+const BARE = `
 
 ONE MORE FIELD
 Nobody writes the story after you this time, so add "say" at the very end of the object. Fill in everything else first, exactly as described above, and don't let this change how you grade.
@@ -124,12 +127,14 @@ export async function turn({ data, player, db, ai, memory, send, refuse }) {
   const tell = piece => send(JSON.stringify(piece) + "\n");
   const spent = run.spent ||= { calls: 0, arcane: 0 };
   const paid = usage => { spent.calls++; spent.arcane = Math.round((spent.arcane + (usage?.arcane || 0)) * 10000) / 10000; };
-  const set = chosen(run), list = await catalog(ai, memory), lite = set.lite;
+  const set = chosen(run), list = await catalog(ai, memory), bare = set.mode === "bare", lite = set.mode === "lite";
+  // Whose model does a call: in Bare the reader's does everything, and in Lite the writer's also plans and keeps the record.
+  const seat = job => bare ? "read" : lite && job !== "read" ? "write" : job;
   // The player's model for the job when Isekai Zero still lists it, then the game's own pick, then the one Isekai Zero suggests.
   // Thinking is paid for as writing, so it's switched off where the model allows, unless the player asked the writer to think.
   const body = (job, p, more = 0) => {
-    const want = set.models[lite ? "read" : job], m = list.list.find(x => x.id === want) || list.list.find(x => x.id === MODELS[job]);
-    const b = { model: m ? m.id : MODELS[job] || list.default, max_tokens: MAX_TOKENS[job] + more, messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }] };
+    const want = set.models[seat(job)], m = list.list.find(x => x.id === want) || list.list.find(x => x.id === MODELS[seat(job)]);
+    const b = { model: m ? m.id : MODELS[seat(job)] || list.default, max_tokens: MAX_TOKENS[job] + more, messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }] };
     const info = m || list.list.find(x => x.id === b.model), think = job === "write" && set.think;
     if (info?.thinks) { if (!think && info.off) b.reasoning_effort = "none"; else { if (!think) b.reasoning_effort = "minimal"; b.max_tokens += THINK_ROOM; } }
     return b;
@@ -139,31 +144,48 @@ export async function turn({ data, player, db, ai, memory, send, refuse }) {
     paid(answer.usage);
     return answer.choices[0]?.message?.content || "";
   };
+  // The writer's answer goes to the page as it's written. In Lite it comes in marked parts, and only the passage is sent on:
+  // the plan ahead of it and the record after it stay here.
   const write = async p => {
-    const stream = await ai.text({ ...body("write", p), stream: true });
-    let out = "";
-    for await (const chunk of stream) { const piece = chunk.choices[0]?.delta?.content; if (piece) { out += piece; await tell({ t: piece }); } }
+    const stream = await ai.text({ ...body("write", p, lite ? FOLD_ROOM : 0), stream: true });
+    let out = "", sent = 0, from = lite ? -1 : 0;
+    const pass = async last => {
+      if (from < 0) {                                  // still finding out where the passage starts
+        const head = out.trimStart(), mark = out.indexOf("@@STORY");
+        if (mark >= 0) from = mark + 7; else if (head.length > 1 && !head.startsWith("@@")) from = 0; else if (last) return;
+        if (from < 0) return; sent = from;
+      }
+      const stop = out.indexOf("@@RECORD", from), to = stop >= 0 ? stop : last ? out.length : Math.max(sent, out.length - 9);
+      let piece = out.slice(sent, to); if (sent === from) piece = piece.trimStart(); if (stop >= 0 || last) piece = piece.trimEnd();
+      if (piece) { sent = to; await tell({ t: piece }); }
+    };
+    for await (const chunk of stream) { const piece = chunk.choices[0]?.delta?.content; if (piece) { out += piece; await pass(false); } }
     const whole = await stream.final(); paid(whole?.usage);
-    return out || whole?.choices?.[0]?.message?.content || "";
+    if (!out) out = whole?.choices?.[0]?.message?.content || "";
+    await pass(true);
+    if (lite && from < 0) { const story = Story.unfold(out).story; if (story) await tell({ t: story }); }   // a plan with no passage marker after it
+    return out;
   };
 
   await tell({ again: true }); await tell({ s: "Reading your move…" });
-  let unread = false, raw = null, known = "", decided = null;
+  let unread = false, raw = null, known = "", decided = null, writing = false;
   const t = await Story.turn(run, text, {
+    fold: lite,
     read: async p => {
-      if (lite) known = p.user.split(text).join(" ").toLowerCase() || " ";
-      const o = raw = object(await ask("read", lite ? { system: p.system + LITE, user: p.user } : p, lite ? 150 : 0)); if (!o) unread = true; return o;
+      if (bare) known = p.user.split(text).join(" ").toLowerCase() || " ";
+      const o = raw = object(await ask("read", bare ? { system: p.system + BARE, user: p.user } : p, bare ? 150 : 0)); if (!o) unread = true; return o;
     },
-    direct: lite ? null : async p => { await tell({ s: "Finding out what's here…" }); try { return object(await ask("direct", p)); } catch (e) { if (e?.code) throw e; return null; } },
-    onView: async (v, x) => { decided = x; await tell({ v: { ...v, seed: tag(run.seed) } }); if (!lite) await tell({ s: "Writing…" }); },
-    // In Lite mode nobody writes: the reader's line and the code's own wording are the passage. An out-of-character question is still answered by the model.
-    write: async p => { if (!lite || !known) return write(p); const out = plain(raw, known, decided?.events || []); if (out) await tell({ t: out }); return out; },
+    direct: bare || lite ? null : async p => { await tell({ s: "Finding out what's here…" }); try { return object(await ask("direct", p)); } catch (e) { if (e?.code) throw e; return null; } },
+    onView: async (v, x) => { decided = x; await tell({ v: { ...v, seed: tag(run.seed) } }); if (!bare && !writing) await tell({ s: "Writing…" }); },
+    // In Bare nobody writes: the reader's line and the code's own wording are the passage. An out-of-character question is still answered by the model.
+    write: async p => { writing = true; if (!bare || !known) return write(p); const out = plain(raw, known, decided?.events || []); if (out) await tell({ t: out }); return out; },
   });
   run.moves = (run.moves || 0) + 1;
   await save(db, id, run);                       // the turn is played from here on, whatever happens to the check below
 
   // The checker reads the passage behind the player and keeps the record of ordinary things straight.
-  if (!t.ooc && !lite) { try { await Story.check(run, t, async p => object(await ask("check", p))); await save(db, id, run); } catch (e) { if (e?.code === "allowance_needed" || e?.code === "no_balance") throw e; } }
+  // In Lite the writer's own record came with the passage and is settled here without another call. Bare keeps no record.
+  if (!t.ooc && !bare) { try { await Story.check(run, t, lite ? async () => null : async p => object(await ask("check", p))); await save(db, id, run); } catch (e) { if (e?.code === "allowance_needed" || e?.code === "no_balance") throw e; } }
   return { entry: shown(t), view: seen(run), moves: run.moves, note: unread ? "The game couldn't read that move as written, so it took the plainest reading." : "", spent };
 }
 
