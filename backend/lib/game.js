@@ -111,7 +111,7 @@ const ITEM = {
   cloak: { name: "adaptive cloak", slot: "small", rounds: 1, throw: 1, note: "hard to see for five turns if they move slowly. Does nothing about sound" },
   vest: { name: "security vest", slot: "body", stops: 1, note: "takes one hit" },
   milarmor: { name: "military armor", slot: "body", stops: 3, loud: 1, note: "takes three hits. Not fitted to them, so Lickers hear it" },
-  helmet: { name: "sealed helmet", slot: "head", stops: 1, sealed: 1, note: "keeps out gas and larvae, and stops one blow to the head" },
+  helmet: { name: "sealed helmet", slot: "head", stops: 1, sealed: 1, note: "keeps out gas and larvae, and stops one blow to the head. Worn with military armor it makes a light suit that holds five turns of air, for an airless room or the hull, and it's full again once they're back in air" },
   mask: { name: "gas mask", slot: "head", sealed: 1, note: "keeps out gas" },
   riot: { name: "riot shield", slot: "shield", note: "covers the front. Only a pistol or something small works with it up. Won't survive a Tank or a Goliath" },
   ballistic: { name: "ballistic shield", slot: "shield", tough: 1, note: "covers the whole body from the front and doesn't break. Heavy, and only a pistol works with it" },
@@ -344,7 +344,12 @@ const Game = (() => {
   // ---------- seeing ----------
   const cleared = g => g.keys.includes(MIL) || !!(g.major?.with && !g.major.turned);   // the Major's there, or you have the card
   const SEAL = "storm seal";            // the demo's doors out of Crew Habitation and Command. Nothing aboard opens one.
-  const open = (g, t) => t && t.lock !== SEAL && (!t.lock || g.opened[K(t.x, t.y)] || (t.lock === MIL ? cleared(g) : g.keys.includes(t.lock)));
+  // Out on the hull, or in a room with no air, takes a suit that holds air. The space walk suit does for as long as it's worn.
+  // The full military suit, which is the military armor and the sealed helmet worn together, is a light one: it holds AIR turns
+  // of air, counted while they're somewhere without any, and it's full again as soon as they're back in air.
+  const SUIT = "Space walk suit", AIR = 5, military = g => !g.keys.includes(SUIT) && g.body === "milarmor" && g.head === "helmet";
+  const sealedUp = g => g.keys.includes(SUIT) || (military(g) && (g.thin || 0) < AIR);
+  const open = (g, t) => t && t.lock !== SEAL && (!t.lock || g.opened[K(t.x, t.y)] || (t.lock === MIL ? cleared(g) : t.lock === SUIT ? sealedUp(g) : g.keys.includes(t.lock)));
   const present = g => g.major?.met && !g.major.dead && (g.major.with || (g.room !== null && g.major.room === g.room)) ? g.major : null;
   function sightline(ship, g, x, y) {
     const out = [[x, y]];
@@ -440,7 +445,7 @@ const Game = (() => {
     const here = r => ship.rooms[r], strong = has(g, "Strength") ? 1 : 0, tireless = has(g, "Stamina") ? 1 : 0;
     const still = () => !walked && ["none", "wait", "hide"].includes(want.do);
 
-    const has2 = id => carried(g).includes(id), suited = () => g.keys.includes("Space walk suit"), masked = () => suited() || !!ITEM[g.head]?.sealed;
+    const has2 = id => carried(g).includes(id), suited = () => sealedUp(g), masked = () => suited() || !!ITEM[g.head]?.sealed;
     // ---------- barricades the player builds ----------
     // One stands on a tile of hall, or across the door of a room. up is how much more it takes. Everything that comes to one
     // has its own way of dealing with it, and that's all in meets().
@@ -1538,7 +1543,7 @@ const Game = (() => {
     }
 
     function through(t, from) {          // stepping into a doorway between areas
-      if (!g.opened[K(t.x, t.y)]) { g.opened[K(t.x, t.y)] = 1; say(t.lock === MIL && !g.keys.includes(MIL) ? `The Major opens the door to ${beyond(ship, t, from)} with ${w.their} own authorization.` : `You open the door to ${beyond(ship, t, from)} with the ${t.lock === MIL ? "Major's access card" : t.lock}.`); }
+      if (!g.opened[K(t.x, t.y)]) { g.opened[K(t.x, t.y)] = 1; say(t.lock === MIL && !g.keys.includes(MIL) ? `The Major opens the door to ${beyond(ship, t, from)} with ${w.their} own authorization.` : `You open the door to ${beyond(ship, t, from)} with the ${t.lock === MIL ? "Major's access card" : t.lock === SUIT && !g.keys.includes(SUIT) ? "military suit sealed up, armor and helmet" : t.lock}.`); }
       if (M?.with && !M.helmet && airless(ship, t) && from.area) { M.helmet = true; say(`The Major seals ${w.their} helmet and goes out with you.`); }
       const pals = g.survivors.filter(s => s.with), beasts = [g.dog?.with && !g.dog.dead && g.dog, g.hauler?.with && g.hauler].filter(Boolean);
       if (beasts.length && airless(ship, t) && from.area) {
@@ -2339,6 +2344,12 @@ const Game = (() => {
     }
     if (g.stim && g.stim === g.turn && !g.over) say(g.wounds.length ? "The stimulant lets go, and all of it comes back at once." : "The stimulant lets go, and you're only yourself again.");
     if (!g.over && vented(g, g.room) && !gasped && !suited()) hurt("There's no air left in you.", true, "air");
+    if (!g.over) {                       // the military suit's air, and what happens out on the hull when it's gone
+      const t9 = ship.tiles[K(g.x, g.y)], out = g.room === null && !!t9 && airless(ship, t9), thin = g.room !== null ? vented(g, g.room) : out || (!!t9?.hall && vented(g, t9.hall));
+      if (out && !suited()) hurt("There's no air left in you.", true, "air");
+      if (!g.over && thin && military(g)) { g.thin = (g.thin || 0) + 1; if (g.thin === AIR - 1) say("The suit's air is nearly gone. There's one more turn of it."); else if (g.thin === AIR) say("The military suit has no air left in it."); }
+      else if (!thin) g.thin = 0;
+    }
     if (g.arrows.length && !g.groups.some(e => touching(g, e) && e.awake) && has2("bow")) {   // arrows come back
       const got = g.arrows.filter(nearby).length; if (got) { g.arrows = g.arrows.filter(a => !nearby(a)); g.load.bow += got; say(`You pull ${got === 1 ? "an arrow" : got + " arrows"} back out.`); }
     }

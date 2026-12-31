@@ -344,7 +344,7 @@ const LOOK = {
   6: "Huge, cold, echoing. Containers, chains and long sight lines. What it has plenty of to fight with: straps, chains, pallets, stacked containers, loaders.",
   7: "Prefab walls inside a cargo hold. Too clean, and clearly temporary. What it has plenty of to fight with: prefab panels, lab glass, equipment racks.",
   8: "Open, exposed, high ceiling. The way out is in plain sight. What it has plenty of to fight with: tow bars, tie-downs, ground equipment.",
-  9: "Open space, no sound and nothing overhead. The ship looks dead from here. The player is in the space walk suit.",
+  9: "Open space, no sound and nothing overhead. The ship looks dead from here. The player is sealed in a suit that holds air: the space walk suit, or military armor with the sealed helmet on, which only has a few minutes of it.",
   hall: "Long, narrow and straight, with windows down one side looking out into space. The storm lighting barely reaches the middle. No cover.",
 };
 // ---------- the codex ----------
