@@ -368,6 +368,24 @@ const LOOK = {
   9: "Open space, no sound and nothing overhead. The ship looks dead from here. The player is sealed in a suit that holds air: the space walk suit, or military armor with the sealed helmet on, which only has a few minutes of it.",
   hall: "Long, narrow and straight, with windows down one side looking out into space. The storm lighting barely reaches the middle. No cover.",
 };
+// ---------- the Chief's log ----------
+// Every 30 story turns, on a save, and when the run ends, one call turns the turns since the last entry into two things: an
+// entry in the Chief's own voice for the player to read, and plain facts for the writer that the player never sees. A turn is
+// only dropped from the run once it's in an entry.
+const LOG = `You keep the log for Drifting Coffin, a horror text adventure. The player is chief of security on the freighter Acheron-IV, and this is the Chief's own log of the night. You get the entries so far and the turns played since the last one: what the player typed, what the game's code ruled, and the passage they read. You never decide anything and never add anything. The turns hold only what the player has seen, so nothing they haven't found can be in what you write.
+
+Reply with only this JSON object:
+{"entry":"","facts":[],"gist":""}
+
+entry: the Chief's log entry for these turns. First person, past tense, 90 to 150 words, one paragraph. A tired professional writing it down while it's fresh: where they went, what they did, what it cost, who they met, what they still mean to do. It carries on from the earlier entries as one continuing story, and never repeats them. Plain words. No heading, no date, no sign-off. It never mentions the game, rolls, grades or anything out of character, and it leaves out the out-of-character questions altogether.
+facts: 6 to 12 plain facts for the writer, who never sees the turns again. Third person, one short sentence each, and only what is now true and worth remembering: who is alive, dead, hurt or travelling with the player; what was found, taken, used up, broken, opened or left somewhere, and where; what was learned or read; what was promised, refused or left unfinished; how things stand with the Major. No feelings, no guesses, no style. Each fact has to be in the turns. The facts are always the plain truth, whatever the entry says.
+gist: the same ground in one or two sentences, for when these facts are old. Plain and true.`;
+// How straight the Chief is with their own log, by how far the infection has gone. Only the entry bends. The facts never do.
+const LOG_HONESTY = ["The Chief writes it straight: what happened, including what went badly and what they did wrong.",
+  "The Chief is mostly straight, and has started to shade it. They play down how bad things looked and how they feel, pass quickly over anything they ate or anything that's changed in them, and find reasons why staying aboard a while longer made sense. Nothing in it is an outright lie.",
+  "The Chief's account can't be fully trusted now. They leave out what doesn't sit well: people they left, things they did that they'd once have reported. Other people come across as noise or as in the way. Once, they write \"we\" where \"I\" belongs, and don't correct it. The order of events is right and the weight on them is wrong.",
+  "The Chief's account is written for something else's benefit. It's calm, reasonable and wrong: things went better than they did, the ship is safer than it is, leaving matters less than it did, and anyone lost was no great loss. What happened is all still in there, turned so it reads well. It never says that anything is wrong with the Chief."];
+
 // ---------- the codex ----------
 // Lore from the storyline's codex that the writer needs only while what it's about is on screen. Each entry is loaded by
 // codex() below and by nothing else, so a turn that has nothing to do with it never pays for it.
@@ -627,7 +645,7 @@ const Story = (() => {
     if (yours && !events.length) events = ["Nothing else happens."];
     const did = done(run, ship), about = things(run, ship), near = around(run, ship), slip = run.slip; delete run.slip;
     const id = run.g.room, said = id !== null && run.notes[id], canon = decided(run, ship), always = fixed(run, ship), m = G.present(run.g), kinds = Object.keys(LOOKS).filter(k => G.visible(ship, run.g).some(e => e.kind === k) || (KINDS[k].name && events.some(e => e.includes(KINDS[k].name)))), drift = DRIFT.story[G.stage(ship, run.g)], rot = G.rotAt(ship, run.g);
-    return { system: WRITE + "\n\n" + (TONE[run.diff] || TONE.normal) + (kinds.length ? "\n\n" + INFECTED + "\n" + kinds.map(k => LOOKS[k] + grown(k)).join("\n") : "") + (rot ? "\n\n" + ROTTEN({ ...G.ROT[rot.growth], ...rot }) : "") + (m ? "\n\n" + sheet(m) : "") + (run.g.major?.met && !run.g.major.dead ? "\n\n" + VOICE() : "") + codex(run, ship, text, events), user: `SO FAR\n${run.log.filter(t => !t.ooc).slice(-5).map(told).join("\n\n")}\n\n${run.threads?.length && !run.quests ? "YOUR THREADS\n" + run.threads.map(t => "- " + t).join("\n") + "\n\n" : ""}${pace(run, ship)}${always ? "ALWAYS TRUE OF THIS PLACE\n" + always + "\n\n" : ""}${canon || facts.length ? "WHAT YOU DECIDED ABOUT THIS PLACE\n" + [canon, ...facts].filter(Boolean).map(c => "- " + c).join("\n") + "\n\n" : ""}${said ? "ALREADY SAID ABOUT THIS ROOM\n" + said + "\n\n" : ""}${about.length ? "THINGS HERE\n" + about.map(x => "- " + x).join("\n") + "\n\n" : ""}${near ? "ELSEWHERE IN THIS AREA\n" + near + "\n\n" : ""}${slip ? "PUT RIGHT\n" + slip + "\n\n" : ""}WHERE THINGS STAND NOW\n${G.brief(ship, run.g)}\nThe look of the place: ${LOOK[G.areaHere(ship, run.g) || "hall"] || ""}${run.g.power?.on ? " That was in storm mode. The main lights are on now." : ""}\n\nWAYS ON\n${waysOn(run, ship) || "- nothing the player knows of yet"}\n\n${heard(run, ship)}${m ? "\n\nTHE MAJOR RIGHT NOW\n" + manner(run, ship) : ""}${drift ? "\n\nTHIS TURN ALSO\n" + drift : ""}${how ? "\n\nHOW IT WAS DONE\n" + how + " WHAT HAPPENED still decides how it turned out. Never say how good they are, and nobody remarks on it." : ""}${did.length ? "\n\nWHAT THE PLAYER HAS DONE HERE BEFORE\n" + did.map(x => "- " + x).join("\n") : ""}${yours ? "\n\nYOURS TO JUDGE\n" + (yours === "none" ? "What the player typed. The game has no rule for it." : "You " + yours + ".") : ""}\n\nTHE PLAYER TYPED\n${text}\n\nWHAT HAPPENED\n${events.map(e => "- " + forWriter(e)).join("\n")}` };
+    return { system: WRITE + "\n\n" + (TONE[run.diff] || TONE.normal) + (kinds.length ? "\n\n" + INFECTED + "\n" + kinds.map(k => LOOKS[k] + grown(k)).join("\n") : "") + (rot ? "\n\n" + ROTTEN({ ...G.ROT[rot.growth], ...rot }) : "") + (m ? "\n\n" + sheet(m) : "") + (run.g.major?.met && !run.g.major.dead ? "\n\n" + VOICE() : "") + codex(run, ship, text, events), user: `${history(run)}SO FAR\n${run.log.filter(t => !t.ooc).slice(run.entries?.length ? -2 : -5).map(told).join("\n\n")}\n\n${run.threads?.length && !run.quests ? "YOUR THREADS\n" + run.threads.map(t => "- " + t).join("\n") + "\n\n" : ""}${pace(run, ship)}${always ? "ALWAYS TRUE OF THIS PLACE\n" + always + "\n\n" : ""}${canon || facts.length ? "WHAT YOU DECIDED ABOUT THIS PLACE\n" + [canon, ...facts].filter(Boolean).map(c => "- " + c).join("\n") + "\n\n" : ""}${said ? "ALREADY SAID ABOUT THIS ROOM\n" + said + "\n\n" : ""}${about.length ? "THINGS HERE\n" + about.map(x => "- " + x).join("\n") + "\n\n" : ""}${near ? "ELSEWHERE IN THIS AREA\n" + near + "\n\n" : ""}${slip ? "PUT RIGHT\n" + slip + "\n\n" : ""}WHERE THINGS STAND NOW\n${G.brief(ship, run.g)}\nThe look of the place: ${LOOK[G.areaHere(ship, run.g) || "hall"] || ""}${run.g.power?.on ? " That was in storm mode. The main lights are on now." : ""}\n\nWAYS ON\n${waysOn(run, ship) || "- nothing the player knows of yet"}\n\n${heard(run, ship)}${m ? "\n\nTHE MAJOR RIGHT NOW\n" + manner(run, ship) : ""}${drift ? "\n\nTHIS TURN ALSO\n" + drift : ""}${how ? "\n\nHOW IT WAS DONE\n" + how + " WHAT HAPPENED still decides how it turned out. Never say how good they are, and nobody remarks on it." : ""}${did.length ? "\n\nWHAT THE PLAYER HAS DONE HERE BEFORE\n" + did.map(x => "- " + x).join("\n") : ""}${yours ? "\n\nYOURS TO JUDGE\n" + (yours === "none" ? "What the player typed. The game has no rule for it." : "You " + yours + ".") : ""}\n\nTHE PLAYER TYPED\n${text}\n\nWHAT HAPPENED\n${events.map(e => "- " + forWriter(e)).join("\n")}` };
   };
   // A search that turns up nothing the game counts isn't an empty room. The player's own list of rolls keeps the short version.
   const NOLOOT = "No weapon, ammunition, medicine, key or gear turns up. The ordinary things they come across are yours to say.";
@@ -855,6 +873,47 @@ const Story = (() => {
     return out.split('"').map((s, i, l) => i % 2 && i < l.length - 1 && /[.,!?\u2026\u2014-]$/.test(s) ? '[M]"' + s + '"' : i % 2 ? '"' + s + (i < l.length - 1 ? '"' : "") : s).join("");
   }
 
+  // Without a log, a run keeps its last 30 turns. With one (run.entries), a turn stays until it's in an entry, so nothing is
+  // lost between entries. The out-of-character questions aren't part of the story and only the last few are kept.
+  function trim(run) {
+    if (!run.entries) { if (run.log.length > 30) run.log.shift(); return; }
+    const ooc = run.log.filter(t => t.ooc && t.you); if (ooc.length > 6) run.log.splice(run.log.indexOf(ooc[0]), 1);
+  }
+  // The turns no entry covers yet, and how many of them are story turns.
+  const loose = run => run.log.filter(t => !t.in && !(t.ooc && t.you)), storyTurns = run => loose(run).filter(t => t.you && !t.ooc).length;
+  const LOG_EVERY = 30, LOG_SMALL = 5;
+  // Whether an entry is owed: "" for no, or why. A save asks with saving set, and the end of a run always owes one.
+  function logDue(run, saving) {
+    if (!run.entries) return ""; const n = storyTurns(run);
+    if (!n) return ""; if (run.g.over) return "final"; if (saving) return run.entries.length && n < LOG_SMALL ? "fold" : "save";
+    return n >= LOG_EVERY ? "turns" : "";
+  }
+  // What the log call is sent. "fold" rewrites the last entry to take in a few more turns, so frequent saving doesn't leave scraps.
+  function logPrompt(run, why) {
+    const ship = shipOf(run), fold = why === "fold", past = fold ? run.entries.slice(0, -1) : run.entries, last = fold ? run.entries.at(-1) : null;
+    const turns = loose(run).map(t => (t.you ? "PLAYER TYPED: " + t.you + "\n" : "") + (t.events?.length ? "THE CODE RULED: " + t.events.join(" ") + "\n" : "") + "PASSAGE" + (t.at ? ` (ended in ${t.at})` : "") + ": " + (t.out || "").replace(/\[M\]/g, "")).join("\n\n");
+    const end = run.g.over ? `\n\nTHE RUN ENDED IN THESE TURNS (${run.g.over})\nThis is the last entry. ${run.g.over === "dead" || run.g.over === "lost" ? "The Chief didn't live to write it. Write what the log would have said, up to the last moment they could have known, and stop there." : "Write it as the last thing the Chief sets down."}` : "";
+    return { system: LOG + "\n\nHOW HONEST THE ENTRY IS\n" + LOG_HONESTY[G.stage(ship, run.g)], user: `ENTRIES SO FAR\n${past.slice(-3).map(e => `Entry ${e.n}: ${e.text}`).join("\n\n") || "none yet. This is the first."}\n\nFACTS ALREADY ON RECORD\n${past.slice(-2).flatMap(e => e.facts).map(f => "- " + f).join("\n") || "- none yet"}${last ? `\n\nTHE LAST ENTRY, WHICH YOU ARE REWRITING\nEntry ${last.n}: ${last.text}\nIts facts:\n${last.facts.map(f => "- " + f).join("\n")}\nOnly a few turns have passed since it. Write that entry again so it takes them in, as one entry, and give its facts again with anything new or changed. Don't write a second entry.` : ""}\n\nTHE TURNS SINCE\n${turns}${end}` };
+  }
+  // Takes the answer in. Hands back the entry, or null when the answer can't be used, and then nothing changes and the turns stay.
+  function logTake(run, raw, why) {
+    const text = raw && typeof raw.entry === "string" ? raw.entry.replace(/\s+/g, " ").trim().slice(0, 1400) : "", facts = (Array.isArray(raw?.facts) ? raw.facts : []).filter(f => typeof f === "string").map(f => line(f, 220)).filter(Boolean).slice(0, 14);
+    if (text.length < 40 || !run.entries) return null;
+    const gist = typeof raw.gist === "string" && raw.gist.trim() ? line(raw.gist, 320) : facts.slice(0, 2).join(" "), fold = why === "fold" && run.entries.length;
+    const e = fold ? run.entries.at(-1) : { n: run.entries.length + 1 };
+    Object.assign(e, { text, facts, gist, turn: run.turns || 0, final: run.g.over ? String(run.g.over) : undefined }); if (!fold) run.entries.push(e);
+    // The turns it covers go, except the last two, which the writer and the reader still work from. Those are marked as covered.
+    const story = run.log.filter(t => !t.ooc), keep = new Set(story.slice(-2));
+    run.log = run.log.filter(t => keep.has(t) || t.in === undefined && t.ooc && t.you); for (const t of run.log) if (!t.ooc) t.in = e.n;
+    return e;
+  }
+  // What the writer gets of the run so far: the newest facts whole, and a line or two for each older set.
+  function history(run) {
+    const E = run.entries; if (!E?.length) return "";
+    const old = E.slice(0, -1).slice(-10).map(e => `- ${e.gist}`).join("\n"), now = E.at(-1).facts.map(f => "- " + f).join("\n");
+    return `THE RUN SO FAR\nThese are the facts of what has already happened. They're true, and the passages they came from are gone, so keep to them.\n${old ? "Earlier:\n" + old + "\nLately:\n" : ""}${now}\n\n`;
+  }
+
   // The marked parts of a folded answer. An answer with no markers is all passage.
   function unfold(text) {
     const s = String(text || ""), obj = x => { const a = x.indexOf("{"), b = x.lastIndexOf("}"); if (a < 0 || b <= a) return null; try { const o = JSON.parse(x.slice(a, b + 1)); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch { return null; } };
@@ -880,7 +939,7 @@ const Story = (() => {
       if (io.onView) await io.onView(view(run, ship), t);
       const told = io.write ? String(await io.write(askPrompt(run, ship, text)) || "").trim() : "";
       t.out = told || G.brief(ship, run.g).split("\n").filter(l => /^(Place|Standing|Looking|To their|Behind them|Player|What the player|Facing|Big enough|Barricades the|A directional|The rot|The Grabber|Lying here|Lifepods|The dog|The cargo hauler|Papers|This room|Motion sensor|Bodies|Survivors)/.test(l)).join("\n");
-      run.log.push(t); if (run.log.length > 30) run.log.shift();
+      run.log.push(t); trim(run);
       return t;
     }
     const p = readPrompt(run, ship, text), shaped = a => !!a && typeof a === "object" && !Array.isArray(a) && ["do", "go", "level", "what"].some(k => k in a);
@@ -976,8 +1035,7 @@ const Story = (() => {
       (t.wrote ||= []).push("Their call: " + (res.yours === "none" ? "there's no rule for this one" : res.yours) + ".");
     }
     t.at = G.whereAt(ship, run.g);
-    run.log.push(t);
-    if (run.log.length > 30) run.log.shift();          // keeps a save small
+    run.log.push(t); trim(run);                        // keeps a save small
     const id = run.g.room, parts = io.fold && io.write ? unfold(await io.write(folded(run, ship, prompt, planning))) : null, told = parts ? parts.story : io.write ? String(await io.write(prompt) || "").trim() : "";
     if (parts && planning) { if (parts.plan) await build(offer, parts.plan); else if (home) delete run.home; }   // an answer with no plan in it leaves the place to be planned next turn
     const no = told && res.events.find(e => e.includes(G.NOAID));
@@ -989,7 +1047,7 @@ const Story = (() => {
     if (told && id !== null && !run.notes[id]) run.notes[id] = told.slice(0, 500);
     return t;
   }
-  return { begin, turn, check, vet, view, shipOf, rulesOf, unfold };
+  return { begin, turn, check, vet, view, shipOf, rulesOf, unfold, logDue, logPrompt, logTake };
 })();
 if (typeof module !== "undefined") module.exports = Story;
 export default Story;

@@ -52,6 +52,11 @@ const Engine = (() => {
       return s;
     },
     get share() { return share; },
+    // The save slots and the Chief's log. Saving may write a log entry first, which is a call to a model.
+    async slots() { try { return (await isekai.server.call("slots", {})).slots; } catch { return null; } },
+    async save(slot) { try { return keep(await isekai.server.call("saveSlot", { slot })); } catch (e) { return { error: sorry(e) }; } },
+    async load(slot) { try { return keep(await isekai.server.call("loadSlot", { slot })); } catch (e) { return { error: sorry(e) }; } },
+    async entries() { try { return (await isekai.server.call("entries", {})).entries; } catch { return null; } },
     async consent(yes) { share = (await isekai.server.call("consent", { share: !!yes })).share; return share; },
     async report(text) { try { return await isekai.server.call("report", { text }); } catch (e) { return { error: sorry(e) }; } },
     async begin({ seed, diff, into } = {}) {

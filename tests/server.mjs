@@ -1,21 +1,10 @@
 // Plays the server's turn function with a stand-in database, memory and model, the way the platform would call it.
 // Run with: node tests/server.mjs    It should end with "bad 0".
-import { open, begin, turn, options, choose, consent, report, onPlayerDelete } from "../backend/index.js";
+import { open, begin, turn, options, choose, entries, slots, saveSlot, loadSlot, consent, report, onPlayerDelete } from "../backend/index.js";
 import Story from "../backend/lib/story.js";
 let bad = 0; const ok = (name, yes, got) => { if (!yes) { bad++; console.log("BAD ", name, JSON.stringify(got)?.slice(0, 300)); } };
-const rows = new Map(), mem = new Map(), calls = [];
-const sharing = new Map(), sharedTurns = [], reports = [];
-const db = {
-  first: async (sql, vals) => /FROM reports/.test(sql) ? { n: reports.filter(r => r.player_id === vals[0] && r.at > vals[1]).length } : rows.get(vals[0]) || null,
-  upsert: async (table, row) => { (table === "sharing" ? sharing : rows).set(row.player_id, row); return row; },
-  insert: async (table, row) => { if (table !== "reports") throw new Error("no such table " + table); reports.push(row); return row; },
-  query: async (sql, vals) => {
-    const del = /^DELETE FROM (\w+) WHERE player_id = \?$/.exec(sql);
-    if (del) { const t = del[1], id = vals[0]; if (t === "runs") rows.delete(id); else if (t === "sharing") sharing.delete(id); else { const l = t === "shared_turns" ? sharedTurns : t === "reports" ? reports : null; if (!l) throw new Error("no such table " + t); for (let i = l.length - 1; i >= 0; i--) if (l[i].player_id === id) l.splice(i, 1); } return { rows: [] }; }
-    if (/^INSERT INTO shared_turns /.test(sql)) { const [run_id, n, player_id, at, seed, diff, mode, models, arcane, turn] = vals, row = { run_id, n, player_id, at, seed, diff, mode, models, arcane, turn }, i = sharedTurns.findIndex(r => r.run_id === run_id && r.n === n); if (i >= 0) sharedTurns[i] = row; else sharedTurns.push(row); return { rows: [] }; }
-    throw new Error("unexpected SQL: " + sql);
-  },
-};
+import { makeDb } from "./db.mjs";
+const { db, rows, sharing, shared, reports: reported, run: sqlRun, count } = makeDb(), mem = new Map(), calls = [];
 const memory = { get: async k => mem.get(k) ?? null, set: async (k, v) => { mem.set(k, v); return true; } };
 const refuse = (message, reason) => Object.assign(new Error(message), { code: "refused", reason });
 let allowance = Infinity;
@@ -24,12 +13,13 @@ const reply = body => {
   if (/^You turn one move/.test(sys)) return JSON.stringify({ ...(/ONE MORE FIELD/.test(sys) ? { say: "You run a hand along the bunk. A plasma rifle sits on the shelf." } : {}), go: "", do: /search/.test(body.messages[1].content.split("\n").pop()) ? "search" : "none", level: 3, what: "look around" });
   if (/^You plan places/.test(sys)) return "Here you go: " + JSON.stringify({ scene: "A cabin left in a hurry.", things: ["steel bunk bolted to the wall", "grey blanket on the deck", "tin mug on the shelf", "boots under the bunk", "locker with a dented door", "paper calendar"] });
   if (/^You keep the record/.test(sys)) return JSON.stringify({ new: [], gone: [], changed: [], taken: [], loot: [], voices: [] });
+  if (/^You keep the log/.test(sys)) { if (logs.fail) throw Object.assign(new Error("model is down"), { code: "upstream" }); logs.n++; return JSON.stringify({ entry: `Log ${logs.n}. I went through my quarters again and kept to the routine, checked the locker and the bunk, and listened at the door before I moved on. Nothing came for me.`, facts: [`Fact ${logs.n}a: the Chief searched their quarters.`, `Fact ${logs.n}b: the locker door is dented.`, "The Chief is unhurt.", "Nobody else has been met.", "The storm lights are still on.", "The door to the hall is shut."], gist: `Gist ${logs.n}: the Chief kept to their quarters.` }); }
   const story = "You stand in your quarters. The storm lights hum.";
   if (!/ONE MORE JOB/.test(sys)) return story;
   const plan = /PLAN THIS PLACE FIRST/.test(body.messages[1].content) ? '@@PLAN\n{"scene":"A cabin left in a hurry.","things":["steel bunk bolted to the wall","grey blanket on the deck","tin mug on the shelf","boots under the bunk","locker with a dented door","paper calendar"]}\n' : "";
   return plan + "@@STORY\n" + story + (fold.mug ? " A chipped enamel mug sits on the storm lights." : "") + '\n@@RECORD\n{"new":' + (fold.mug ? '["a chipped enamel mug"]' : "[]") + ',"gone":[],"changed":[],"taken":[],"loot":[],"voices":[]}';
 };
-const fold = { mug: false };
+const fold = { mug: false }, logs = { n: 0, fail: false };
 const ai = {
   models: async () => ({ default: "test-model", data: [
     { id: "test-model", kind: "text", name: "Test", pricing: { prompt: 10, completion: 40, cached: 1 }, supports: { reasoning: true, reasoning_off: true } },
@@ -143,31 +133,116 @@ mem.set("models:text", { default: "test-model", list: [{ id: "test-model", name:
 await call(turn, { text: "I wait", n: JSON.parse(rows.get("p1").data).moves });
 ok("a picked model that Isekai Zero dropped falls back to its suggestion", calls.slice(mark).every(c => c.model === "test-model"), calls.slice(mark).map(c => c.model));
 
-// ---- alpha testing: the box that asks to share runs, the full transcript, and reports
+// ---- alpha testing: the box that asks to share runs, the full transcript, and reported()
 { mem.delete("models:text"); const st = (await call(open)).result; ok("until the player answers the box, the game says nobody has asked", st.share === null, st.share);
-  ok("nothing is shared before a yes", sharedTurns.length === 0, sharedTurns.length);
+  ok("nothing is shared before a yes", shared().length === 0, shared().length);
   try { await consent({ data: { share: true }, player: null, db, refuse }); ok("a guest can't answer for anyone", false); } catch (e) { ok("a guest can't answer for anyone", e.reason === "sign_in", e.reason); }
   const no = (await call(consent, { share: false })).result; ok("a no is kept", no.share === false && (await call(open)).result.share === false && sharing.get("p1").share === 0);
-  await call(turn, { text: "I look around", n: JSON.parse(rows.get("p1").data).moves }); ok("a turn after a no shares nothing", sharedTurns.length === 0);
+  await call(turn, { text: "I look around", n: JSON.parse(rows.get("p1").data).moves }); ok("a turn after a no shares nothing", shared().length === 0);
   const yes = (await call(consent, { share: true })).result; ok("a yes is kept", yes.share === true && sharing.get("p1").share === 1 && (await call(open)).result.share === true);
   await call(choose, { mode: "lite", models: { write: "thinker", read: "cheap" } });
   const sb = (await call(begin, { diff: "hard", seed: "SHARE1" })).result; ok("the answer goes with the player to the next ship", sb.share === true);
   const s1 = await call(turn, { text: "I look around my quarters", n: sb.moves }), s2 = await call(turn, { text: "I sit on the bunk", n: s1.result.moves }), run = JSON.parse(rows.get("p1").data);
-  ok("every turn of a shared run is kept whole", sharedTurns.length === 2 && sharedTurns.every(r => r.player_id === "p1" && r.run_id === run.id && r.seed === "SHARE1" && r.diff === "hard" && r.mode === "lite"), sharedTurns.map(r => [r.run_id, r.n, r.seed, r.mode]));
-  const kept1 = JSON.parse(sharedTurns[0].turn), models1 = JSON.parse(sharedTurns[0].models);
+  ok("every turn of a shared run is kept whole", shared().length === 2 && shared().every(r => r.player_id === "p1" && r.run_id === run.id && r.seed === "SHARE1" && r.diff === "hard" && r.mode === "lite"), shared().map(r => [r.run_id, r.n, r.seed, r.mode]));
+  const kept1 = JSON.parse(shared()[0].turn), models1 = JSON.parse(shared()[0].models);
   ok("the transcript has the move, the passage and the game's record of the turn", kept1.you === "I look around my quarters" && /storm lights/.test(kept1.out) && kept1.read && Array.isArray(kept1.events) && kept1.wrote?.some(w => /^Scene: /.test(w)), kept1);
-  ok("it says which model did each job and what the turn cost", models1.read === "cheap" && models1.write === "thinker" && sharedTurns[0].arcane > 0, [models1, sharedTurns[0].arcane]);
-  ok("the turn numbers run in order", sharedTurns[0].n === 1 && sharedTurns[1].n === 2, sharedTurns.map(r => r.n));
+  ok("it says which model did each job and what the turn cost", models1.read === "cheap" && models1.write === "thinker" && shared()[0].arcane > 0, [models1, shared()[0].arcane]);
+  ok("the turn numbers run in order", shared()[0].n === 1 && shared()[1].n === 2, shared().map(r => r.n));
   ok("the page is sent none of it", !/SHARE1/.test(JSON.stringify(s1) + JSON.stringify(s2)));
   const r1 = (await call(report, { text: "  The door said locked but I had the key.  " })).result;
-  ok("a report is kept with its run and turn", r1.sent && r1.shared && reports.length === 1 && reports[0].note === "The door said locked but I had the key." && reports[0].run_id === run.id && reports[0].n === 2, reports);
+  ok("a report is kept with its run and turn", r1.sent && r1.shared && reported().length === 1 && reported()[0].note === "The door said locked but I had the key." && reported()[0].run_id === run.id && reported()[0].n === 2, reported());
   try { await call(report, { text: "   " }); ok("an empty report is refused", false); } catch (e) { ok("an empty report is refused", e.reason === "empty", e.reason); }
   for (let i = 0; i < 19; i++) await call(report, { text: "again " + i });
-  try { await call(report, { text: "one too many" }); ok("reports are capped for a day", false); } catch (e) { ok("reports are capped for a day", e.reason === "too_many" && reports.length === 20, [e.reason, reports.length]); }
-  ok("a long report is cut to a thousand characters", (await (async () => { reports.length = 0; await call(report, { text: "x".repeat(5000) }); return reports[0].note.length; })()) === 1000);
+  try { await call(report, { text: "one too many" }); ok("reported() are capped for a day", false); } catch (e) { ok("reported() are capped for a day", e.reason === "too_many" && reported().length === 20, [e.reason, reported().length]); }
+  ok("a long report is cut to a thousand characters", (await (async () => { sqlRun("DELETE FROM reports"); await call(report, { text: "x".repeat(5000) }); return reported()[0].note.length; })()) === 1000);
   await call(consent, { share: false });
-  ok("taking the yes back removes what was shared", sharedTurns.length === 0 && reports.length === 0 && sharing.get("p1").share === 0, [sharedTurns.length, reports.length]);
+  ok("taking the yes back removes what was shared", shared().length === 0 && reported().length === 0 && sharing.get("p1").share === 0, [shared().length, reported().length]);
   await call(consent, { share: true }); await call(turn, { text: "I stand up", n: JSON.parse(rows.get("p1").data).moves }); await call(report, { text: "note" });
   await call(choose, { mode: "max", models: { write: "", read: "cheap", direct: "", check: "cheap" } }); }
-await onPlayerDelete({ player: { id: "p1" }, guest: null, db }); ok("deleting a player's data removes the run, the answer, the transcript and the reports", !rows.has("p1") && !sharing.has("p1") && sharedTurns.length === 0 && reports.length === 0, [rows.has("p1"), sharing.has("p1"), sharedTurns.length, reports.length]);
+
+// ---- the Chief's log: an entry every 30 story turns, on a save and at the end, and the writer works from its facts
+{ mem.delete("models:text"); await call(consent, { share: false }); await call(choose, { mode: "max", models: { write: "thinker", read: "cheap", direct: "", check: "cheap" } });
+  const R = () => JSON.parse(rows.get("p1").data), isLog = c => c.messages[0].content.startsWith("You keep the log"), writerOf = l => l.filter(c => job(c) === "write" && !isLog(c)).at(-1);
+  let st = (await call(begin, { diff: "normal", seed: "LOG001" })).result; logs.n = 0;
+  ok("a run has its own id, a seat for the Chief and an empty log", R().id && R().seats.chief === "p1" && Array.isArray(R().entries) && count("seats") === 1 && count("playing") === 1 && count("games") === 1, [R().id, R().seats, count("seats"), count("games")]);
+  const play = async text => { const m = calls.length, r = await call(turn, { text, n: R().moves }); return { r, made: calls.slice(m) }; };
+  let last = await play("I search the room"); for (let i = 2; i <= 6; i++) last = await play("I check the room, pass " + i);
+  ok("before the first entry the writer gets the last five turns and no history", (writerOf(last.made).messages[1].content.match(/^PLAYER: /gm) || []).length === 5 && !/THE RUN SO FAR/.test(writerOf(last.made).messages[1].content), (writerOf(last.made).messages[1].content.match(/^PLAYER: /gm) || []).length);
+  await play("OOC what am I carrying?"); await play("OOC where am I?");
+  for (let i = 7; i <= 29; i++) last = await play("I check the room, pass " + i);
+  ok("no entry before thirty story turns, and questions out of character don't count", R().entries.length === 0 && !last.made.some(isLog) && R().turns === 29, [R().entries.length, R().turns]);
+  ok("every turn is still in the run until an entry has it", R().log.filter(t => t.you && !t.ooc).length === 29, R().log.length);
+  last = await play("I check the room, pass 30"); let run = R();
+  ok("the thirtieth story turn writes entry 1, in one call after the passage, on the writer's model", run.entries.length === 1 && last.made.filter(isLog).length === 1 && last.made.findIndex(isLog) === last.made.length - 1 && last.made.find(isLog).model === "thinker", last.made.map(c => [job(c), c.model, isLog(c)]));
+  ok("the entry has the Chief's text, the writer's facts and a gist", /^Log 1\./.test(run.entries[0].text) && run.entries[0].facts.length === 6 && /^Gist 1/.test(run.entries[0].gist) && run.entries[0].n === 1, run.entries[0]);
+  ok("the turns it covers are gone, except the last two", run.log.filter(t => t.you && !t.ooc).length === 2 && run.log.filter(t => !t.ooc).every(t => t.in === 1), run.log.map(t => [t.you?.slice(-7), t.in]));
+  ok("the player is told the log has a new entry", /Log entry 1 is written/.test(last.r.result.note) && last.r.result.entries === 1, last.r.result.note);
+  ok("the log call was sent what was typed, what the code ruled and the passages", (c => /PLAYER TYPED: I search the room/.test(c) && /PLAYER TYPED: I check the room, pass 2\b/.test(c) && /THE CODE RULED: /.test(c) && /PASSAGE.*storm lights/.test(c) && !/what am I carrying/.test(c))(last.made.find(isLog).messages[1].content), last.made.find(isLog).messages[1].content.slice(0, 400));
+  ok("the facts never reach the page", !/Fact 1a|Gist 1/.test(JSON.stringify(last.r)) && !/Fact 1a|Gist 1/.test(JSON.stringify((await call(open)).result)));
+  const o1 = (await call(open)).result;
+  ok("Continue opens on the newest entry and then the last passage", o1.log.length === 2 && o1.log[0].entry === 1 && /^Log 1\./.test(o1.log[0].out) && o1.log[1].you === "I check the room, pass 30" && o1.entries === 1, o1.log.map(t => [t.entry, t.you]));
+  last = await play("I check the room, pass 31");
+  const w = writerOf(last.made).messages[1].content;
+  ok("after an entry the writer gets its facts in full and only the last two turns", /THE RUN SO FAR/.test(w) && /Fact 1a/.test(w) && /Fact 1b/.test(w) && (w.match(/^PLAYER: /gm) || []).length === 2, (w.match(/^PLAYER: /gm) || []).length);
+  ok("the Chief's own words never go to the writer or the reader", last.made.filter(c => !isLog(c)).every(c => !/Log 1\. I went through/.test(JSON.stringify(c.messages))));
+  // a failed call keeps the turns and is tried again
+  logs.fail = true; for (let i = 32; i <= 60; i++) last = await play("I check the room, pass " + i); run = R();
+  ok("when the log call fails the turn still plays and nothing is dropped", run.entries.length === 1 && run.log.filter(t => t.you && !t.ooc && !t.in).length === 30 && run.moves === last.r.result.moves, [run.entries.length, run.log.filter(t => !t.in && t.you && !t.ooc).length]);
+  last = await play("I check the room, pass 61"); ok("it's tried again on the next turn", last.made.some(isLog) && R().entries.length === 1 && R().log.filter(t => t.you && !t.ooc && !t.in).length === 31);
+  logs.fail = false; last = await play("I check the room, pass 62"); run = R();
+  ok("once it works, one entry takes in everything that was waiting", run.entries.length === 2 && run.log.filter(t => t.you && !t.ooc).length === 2 && (last.made.find(isLog).messages[1].content.match(/PLAYER TYPED: /g) || []).length === 32, [run.entries.length, (last.made.find(isLog).messages[1].content.match(/PLAYER TYPED: /g) || []).length]);
+  last = await play("I check the room, pass 63");
+  ok("older facts go to the writer as a line, the newest in full", (x => /Earlier:\n- Gist 1/.test(x) && !/Fact 1a/.test(x) && /Fact 2a/.test(x))(writerOf(last.made).messages[1].content), writerOf(last.made).messages[1].content.slice(0, 500));
+  ok("the log page has every entry", (e => e.length === 2 && /^Log 1\./.test(e[0].text) && /^Log 2\./.test(e[1].text) && !("facts" in e[0]))((await call(entries)).result.entries));
+  // it gets less honest as the infection rises
+  const honest = async eaten => { const r = R(); r.g.eaten = eaten; r.turns += 0; rows.set("p1", { data: JSON.stringify(r) }); const m = calls.length; await call(saveSlot, { slot: 3 }); const c = calls.slice(m).find(isLog); return c ? c.messages[0].content : ""; };
+  for (let i = 0; i < 5; i++) await play("I wait a moment " + i);
+  ok("an uninfected Chief writes it straight", /writes it straight/.test(await honest([])));
+  for (let i = 0; i < 5; i++) await play("I wait again " + i);
+  ok("with two worms eaten the entry starts to shade things", /started to shade it/.test(await honest(["goliath", "hunter"])));
+  for (let i = 0; i < 5; i++) await play("I wait once more " + i);
+  ok("with four it can't be trusted at all", /written for something else's benefit/.test(await honest(["goliath", "hunter", "worms", "choir"])));
+  { const r = R(); r.g.eaten = []; rows.set("p1", { data: JSON.stringify(r) }); }
+
+  // ---- save slots
+  await call(begin, { diff: "hard", seed: "SLOT01" }); logs.n = 0;
+  ok("starting a new game leaves the save slots alone", (await call(slots)).result.slots.filter(x => x.saved_at).length === 1 && (await call(slots)).result.slots.length === 3, (await call(slots)).result.slots);
+  let m = calls.length, sv = (await call(saveSlot, { slot: 1 })).result;
+  ok("saving with no turns played makes no call", calls.length === m && sv.slots[0].saved_at > 0 && !sv.logged && !sv.later && /^Hard, Your Quarters, /.test(sv.slots[0].label), [calls.length - m, sv.slots[0]]);
+  for (let i = 1; i <= 6; i++) await play("I look about, " + i);
+  m = calls.length; sv = (await call(saveSlot, { slot: 1 })).result;
+  ok("saving with five or more new turns writes an entry for them", calls.length - m === 1 && isLog(calls[m]) && sv.logged?.n === 1 && R().entries.length === 1 && R().log.filter(t => t.you && !t.ooc && !t.in).length === 0, [calls.length - m, sv.logged, R().entries.length]);
+  ok("the thirty-turn count starts over from a save", R().entries[0].turn === 6);
+  for (let i = 7; i <= 9; i++) await play("I look about, " + i);
+  m = calls.length; sv = (await call(saveSlot, { slot: 2 })).result;
+  ok("saving with under five new turns folds them into the last entry", calls.length - m === 1 && /THE LAST ENTRY, WHICH YOU ARE REWRITING/.test(calls[m].messages[1].content) && R().entries.length === 1 && /^Log 2\./.test(R().entries[0].text) && R().log.filter(t => t.you && !t.ooc && !t.in).length === 0, [R().entries.length, R().entries[0].text.slice(0, 20)]);
+  m = calls.length; sv = (await call(saveSlot, { slot: 2 })).result; ok("saving again straight away makes no call", calls.length === m);
+  for (let i = 10; i <= 16; i++) await play("I look about, " + i);
+  logs.fail = true; sv = (await call(saveSlot, { slot: 2 })).result; logs.fail = false;
+  ok("if the log call fails the save still happens, with the turns kept", sv.later === true && !sv.logged && sv.slots[1].saved_at > 0 && R().log.filter(t => t.you && !t.ooc && !t.in).length === 7, [sv.later, R().log.length]);
+  const saved2 = JSON.parse(db && (await db.first("SELECT data FROM slots WHERE player_id = ? AND slot = 2", ["p1"])).data);
+  ok("a slot holds the whole run: its entries and the turns since", saved2.entries.length === 1 && saved2.log.filter(t => t.you && !t.ooc && !t.in).length === 7 && saved2.seed === "SLOT01" && saved2.g && saved2.id === R().id, [saved2.entries.length, saved2.log.length]);
+  try { await call(saveSlot, { slot: 4 }); ok("there is no fourth slot", false); } catch (e) { ok("there is no fourth slot", e.reason === "no_slot", e.reason); }
+  try { await call(loadSlot, { slot: 9 }); ok("an empty slot can't be loaded", false); } catch (e) { ok("an empty slot can't be loaded", e.reason === "empty_slot", e.reason); }
+  // play on, die, and load
+  for (let i = 17; i <= 19; i++) await play("I look about, " + i);
+  { const r = R(), ship = Story.shipOf(r); r.g.health = 1; r.g.vented[r.g.room] = 1e9; rows.set("p1", { data: JSON.stringify(r) }); }
+  let died; for (let i = 0; i < 4 && !R().g.over; i++) died = await play("I wait");
+  ok("the run ended", !!R().g.over, R().g.over);
+  ok("death writes a last entry", R().entries.at(-1).final && died.made.some(isLog) && /The Chief didn't live to write it/.test(died.made.find(isLog).messages[1].content) && /last log entry is written/.test(died.r.result.note), [R().entries.map(e => [e.n, e.final]), died.r.result.note]);
+  try { await call(saveSlot, { slot: 1 }); ok("a finished run can't be saved over a slot", false); } catch (e) { ok("a finished run can't be saved over a slot", e.reason === "over", e.reason); }
+  await call(choose, { mode: "lite" });
+  const ld = (await call(loadSlot, { slot: 2 })).result, after = R();
+  ok("a slot loads after dying, and the run is alive again where it was saved", !after.g.over && after.turns === 16 && after.entries.length === 1 && ld.view && !ld.view.over, [after.g.over, after.turns]);
+  ok("loading opens on the newest entry and the last passage", ld.log.length === 2 && ld.log[0].entry === 1 && ld.log[1].you === "I look about, 16", ld.log.map(t => [t.entry, t.you]));
+  ok("what the player chose in Models stays as it is now", after.set.mode === "lite");
+  ok("the slot is still there after loading it", (await call(slots)).result.slots[1].saved_at > 0);
+  await play("I look about once more"); ok("the loaded run plays on", R().turns === 17 && !R().g.over);
+  await call(begin, { diff: "easy", seed: "SLOT02" }); const other = R().id; await call(loadSlot, { slot: 1 });
+  ok("loading over a different run drops that run and leaves one under Continue", R().id !== other && R().seed === "SLOT01" && count("games") === 1 && count("playing") === 1 && count("seats") === 1, [count("games"), count("seats")]);
+  ok("nothing hidden in what the slots or the log page send", !hidden((await call(slots)).result) && !hidden((await call(entries)).result) && !/SLOT01/.test(JSON.stringify((await call(slots)).result)));
+  try { await slots({ player: null, db, refuse }); ok("a guest has no slots", false); } catch (e) { ok("a guest has no slots", e.reason === "sign_in", e.reason); }
+  await call(choose, { mode: "max", models: { write: "", read: "cheap", direct: "", check: "cheap" } }); }
+await onPlayerDelete({ player: { id: "p1" }, guest: null, db }); ok("deleting a player's data removes the run, the answer, the transcript and the reported()", !rows.has("p1") && !sharing.has("p1") && shared().length === 0 && reported().length === 0, [rows.has("p1"), sharing.has("p1"), shared().length, reported().length]);
+ok("and the save slots, the seats and every run", ["games", "seats", "playing", "slots"].every(t => count(t) === 0), ["games", "seats", "playing", "slots"].map(count));
 console.log("bad", bad);

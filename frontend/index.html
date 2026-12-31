@@ -86,6 +86,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
       <button data-open="m-help" class="late" hidden>Manual</button>
       <button data-open="m-set" class="late" hidden>Settings</button>
       <button data-open="m-link" class="late" hidden>Models<small id="link-now"></small></button>
+      <button data-open="m-save" class="late" id="go-save" hidden>Save and load</button>
       <button data-open="m-bug" class="late" hidden>Report a problem</button>
       <button data-open="m-links" class="late" id="go-links" hidden>Links and credits</button>
       <button id="go-film" hidden>Watch the opening</button>
@@ -301,6 +302,9 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
       <label class="choice"><input type="checkbox" id="see-code"><span><b>Show what the code decided</b>Lists how each move was read, what the code ruled, every roll and what went on record, under the story.</span></label>
       <div class="spoil"><button type="button" id="go-tools">Ship tools</button><span><b>Spoilers.</b> They show the whole ship, with every boss, key and survivor on it.</span></div>
     </fieldset>
+    <fieldset id="set-log"><legend>The run</legend>
+      <div class="spoil" style="padding-top:4px"><button type="button" data-open="m-log">Chief's log</button><span>Every entry of this run so far.</span></div>
+    </fieldset>
     <fieldset id="set-share"><legend>Alpha testing</legend>
       <label class="choice"><input type="checkbox" id="share-on"><span><b>Share my runs with the creator</b>What you type, the story written back, the game's record of each turn, the models you picked and what a turn cost. It's how bugs get found. Turning it off removes what was shared.</span></label>
       <p id="share-say" aria-live="polite"></p>
@@ -320,6 +324,19 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
 .hits button small{display:block;margin-top:2px;font-weight:400}.hits p{padding:10px 12px;margin:0;font-size:15px;color:var(--soft)}
 #link-out{display:grid;gap:12px}#link-out:empty{display:none}#link-out div{padding:11px 13px;background:var(--panel);border:1px solid var(--line)}#link-out b{display:block;font:700 14px/1.4 var(--mono);color:var(--green)}#link-out .bad b{color:var(--red)}#link-out p{margin:4px 0 0;overflow-wrap:anywhere}
 </style>
+  <div class="sheet" id="m-save" hidden>
+    <h2>Save and load</h2>
+    <p>Three slots, apart from Continue. Saving writes up the Chief's log first, so it can take a moment and cost a little Arcane. A slot can be loaded at any time, after dying too.</p>
+    <div id="slot-list" style="display:grid;gap:12px"></div>
+    <p id="save-say" aria-live="polite"></p>
+    <div class="row"><button data-open="m-home">Back</button></div>
+  </div>
+  <div class="sheet" id="m-log" hidden>
+    <h2>Chief's log</h2>
+    <p>Written up as the night goes on: every thirty turns, when you save, and at the end. You can read it and nothing else.</p>
+    <div id="log-list" style="display:grid;gap:16px"></div>
+    <div class="row"><button data-open="m-set">Back</button></div>
+  </div>
   <form class="sheet" id="m-bug" hidden novalidate>
     <h2>Report a problem</h2>
     <p>Say what went wrong, in your own words: what you typed, what you expected and what happened. It's sent with the turn you're on.</p>
@@ -800,6 +817,7 @@ function prose(el, text, plain) {
 }
 function paint(t) {
   const el = document.createElement("div"); el.className = "turn";
+  if (t.entry) { const h = document.createElement("p"); h.style.cssText = "margin:0 0 8px;font:700 13px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--green)"; h.textContent = (t.final ? "Chief's log, last entry" : "Chief's log, entry " + t.entry); el.append(h); el.classList.add("entry"); }
   if (t.you && !t.ooc) $("log").querySelectorAll(".turn").forEach(e => e.classList.add("past"));   // what's been read steps back
   if (t.you) { const p = document.createElement("p"); p.className = "you"; p.textContent = t.you; el.append(p); }
   const out = document.createElement("p"); out.className = "out"; prose(out, t.out, t.ooc); el.append(out);
@@ -882,6 +900,8 @@ const middle = () => !!V && !V.over && (V.turn > 0 || begun === V.seed);    // a
 function sheet(id, quiet) {
   sheets.forEach(e => { e.hidden = e.id !== id; }); home.scrollTop = 0;
   if (id === "m-link") linkUp();
+  if (id === "m-save") slotsUp();
+  if (id === "m-log") logUp();
   if (id === "m-bug") { $("bug-say").textContent = Engine.share ? "" : "Your runs aren't shared, so this goes without a transcript. You can turn sharing on in Settings."; }
   if (id === "m-set" && $("share-on")) { $("share-on").checked = !!Engine.share; $("share-say").textContent = ""; }
   if (id === "m-new") { $("m-oops").textContent = ""; $("m-warn").textContent = middle() ? (V.turn ? `You're ${plural(V.turn, "turn", "turns")} into a run.` : "You've already started a run.") + " Starting a new one replaces it." : ""; }
@@ -912,6 +932,34 @@ home.addEventListener("keydown", e => {
   if (step && at >= 0) { e.preventDefault(); list[(at + step + list.length) % list.length].focus(); }
 });
 $("to-menu").addEventListener("click", () => openMenu());
+// Save slots and the Chief's log, where the game is played on a server.
+async function slotsUp(note = "") {
+  const box = $("slot-list"), say = $("save-say"); say.textContent = note; box.replaceChildren();
+  const list = Engine.slots && await Engine.slots(); if (!list) { say.textContent = "The save slots didn't arrive. Close this page and open it again."; return; }
+  const live = !!V && !V.over;
+  for (const s of list) {
+    const row = document.createElement("div"); row.style.cssText = "display:grid;gap:8px;padding:12px;border:1px solid var(--line);background:var(--panel)";
+    const b = document.createElement("b"); b.style.cssText = "font:700 14px/1.3 var(--mono);color:var(--green)"; b.textContent = "Slot " + s.slot;
+    const what = document.createElement("span"); what.style.cssText = "font-size:15px;line-height:1.4"; what.textContent = s.saved_at ? `${s.label}. Saved ${new Date(s.saved_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : "Empty.";
+    const btns = document.createElement("div"); btns.className = "row"; btns.style.margin = "0";
+    const save = document.createElement("button"); save.type = "button"; save.textContent = s.saved_at ? "Save over it" : "Save here"; save.disabled = !live; save.dataset.save = s.slot;
+    const load = document.createElement("button"); load.type = "button"; load.textContent = "Load"; load.disabled = !s.saved_at; load.dataset.load = s.slot;
+    save.addEventListener("click", async () => { box.querySelectorAll("button").forEach(x => { x.disabled = true; }); say.textContent = "Saving, and writing up the log…"; const r = await Engine.save(s.slot); slotsUp(r.error ? r.error : r.logged ? `Saved to slot ${s.slot}. Log entry ${r.logged.n} is written.` : r.later ? `Saved to slot ${s.slot}. The log entry couldn't be written just now, and it will be at your next move.` : `Saved to slot ${s.slot}.`); status(); });
+    load.addEventListener("click", async () => {
+      if (live && V.turn > 0 && load.dataset.sure !== "1") { load.dataset.sure = "1"; load.textContent = "Load, and lose this run"; say.textContent = "The run in progress is replaced. Save it to a slot first if you want to keep it."; return; }
+      box.querySelectorAll("button").forEach(x => { x.disabled = true; }); say.textContent = "Loading…"; const r = await Engine.load(s.slot); if (r.error) return slotsUp(r.error);
+      show(r); closeMenu();
+    });
+    btns.append(save, load); row.append(b, what, btns); box.append(row);
+  }
+}
+async function logUp() {
+  const box = $("log-list"); box.replaceChildren(); const list = Engine.entries && await Engine.entries();
+  if (!list) { box.textContent = "The log didn't arrive. Close this page and open it again."; return; }
+  if (!list.length) { box.textContent = "Nothing is written yet. The first entry comes after thirty turns, or when you save."; return; }
+  for (const e of list.slice().reverse()) { const d = document.createElement("div"), h = document.createElement("b"), p = document.createElement("p"); h.style.cssText = "display:block;font:700 13px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--green)"; h.textContent = e.final ? "Last entry" : "Entry " + e.n; p.style.cssText = "margin:6px 0 0;line-height:1.55"; p.textContent = e.text; d.append(h, p); box.append(d); }
+}
+if (!Engine.slots) { $("go-save").style.display = "none"; $("set-log").hidden = true; }
 // Alpha testing: the sharing switch in Settings and the problem report. Both only exist where the game is played on a server.
 if (Engine.consent) {
   $("share-on").addEventListener("change", async e => { e.stopPropagation(); const want = e.target.checked; try { e.target.checked = !!(await Engine.consent(want)); $("share-say").textContent = e.target.checked ? "Shared from your next move. Thank you." : "Sharing is off, and what was shared has been removed."; } catch { e.target.checked = !want; $("share-say").textContent = "That couldn't be saved. Try again in a moment."; } });

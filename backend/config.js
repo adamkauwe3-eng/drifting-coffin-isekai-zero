@@ -5,7 +5,7 @@
 export const MODELS = { read: null, direct: null, write: null, check: null };
 
 // The most each job may write back. Players pay for what is written, so these are kept as low as the job allows.
-export const MAX_TOKENS = { read: 900, direct: 1000, write: 1100, check: 600 };
+export const MAX_TOKENS = { read: 900, direct: 1000, write: 1100, check: 600, log: 800 };
 
 // How long the suggested model is remembered before it is asked for again, in seconds.
 export const MODEL_SECONDS = 3600;
