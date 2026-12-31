@@ -63,7 +63,7 @@ const Engine = (() => {
         para("This isn't offered as a right. It's a friendly, well-meant gift that's meant to be good for both sides: you get to play, and the creator gets to see how the game holds up."),
         list(["It can change at any time. It may be open only until the day's testing credits are used up.", "It can be closed if people deliberately abuse the good nature and honesty of the arrangement.", "The creator can turn it on and off at will.", "If it's turned off, the front page will always be changed to say so, plainly and honestly."]),
         sub("It's an alpha"),
-        list(["The game is always being evaluated and fixed. That can mean losing saved data.", changes, "The creator has complete creative control.", "The app has a block feature, and it can be used to block disruptive players completely.", "The creator will always approach people respectfully, and is under no obligation to kowtow to anyone."]),
+        list(["The game is always being evaluated and fixed. That can mean losing saved data.", changes, "The creator has complete creative control.", "The app has a block feature, and it can be used to block disruptive players completely.", "The creator vows to keep a diplomatic, respectful approach. They are not obligated or willing to tolerate disrespect, passive aggression or rudeness merely because they offered something.", "The creator is a human being and a hobbyist first, with no obligation to keep up a public face or kowtow to other people's disrespect."]),
         sub("Your runs are shared"),
         para("In return, your runs are shared with the creator. Reading them is how the bugs get found and fixed. If that isn't for you, exit."), small, say, row);
       document.body.append(box); yes.focus();
