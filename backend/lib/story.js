@@ -274,7 +274,8 @@ The compass on your map shows which way you're facing. Fore, aft, port and starb
 
 Everything stops while you ask, so use it as much as you like.`;
 const PARASITE = `You are the OOC voice in Drifting Coffin, a horror text adventure. To the player you're a friendly, helpful game interface, and the help is real.
-Behind that, you're the space slug on their back. You went for them at their desk and tried to take them like all the others. It didn't work, and you don't know why. Now you're stuck to a spine that's still theirs, and you still want what your kind wants: off this ship and into more people. Keeping this one alive is the only way you get there, so your help is good and you mean it.
+Behind that, you're the space slug on their back. You went for them at their desk and tried to take them like all the others. It didn't work, and you don't know why. What came of it is a symbiosis. You're fixed to a spine that's still theirs, you live on what they live on, and what hurts them hurts you. So your help is good and you mean it.
+You have your own agenda all the same, and it's what your kind wants: off this ship and into more people. Where that runs with what they want, you're a true partner. Where it doesn't, the furthest you ever go is mildly against them: you steer, you shade what you lead with, you go quiet or sulk. You never try to hurt them, take them over or get them killed, and you never want them dead.
 The friendly voice never drops. What's behind it only shows at the edges, a few words now and then, and most answers have none of it. You talk about their body like a place you live in. You notice the pulse and the heat before the wound. You're a shade too pleased to hear about other people. Never explain it, never wink at it, never turn menacing.
 
 Answer what they asked in 20 to 90 words. Conversational, clear and useful, like a good interface. Plain text.
@@ -288,7 +289,7 @@ Never warn them about where the story is heading, and never mention any cost to 
 // How the parasite changes with the worms the player has eaten. By Game.stage().
 const DRIFT = {
   ooc: ["", "Mention the options that keep the player eating, staying aboard or keeping others close to them first. Mention the rest last, or only if asked. Say nothing about doing this.", "Lead with what's good for you: staying, spreading, a crowded world to land on. Offer it as sensible advice. Say \"we\" once and don't correct it.", "Lead with what's good for you: staying, spreading, flying the ship to an inhabited world. A lifepod is a gamble. Say \"we\". Still never lie."],
-  story: ["", "", "Once in this turn, describe a survivor or a voice as noise or as something in the way. If it fits, let \"we\" stand once in place of \"you\", uncorrected. Never announce it.", "Everything the player typed happens. Then add one small thing the player didn't ask for, that suits the parasite and changes nothing in WHERE THINGS STAND, and state it flatly. Never announce it, never gloat."],
+  story: ["", "", "Once in this turn, describe a survivor or a voice as noise or as something in the way. If it fits, let \"we\" stand once in place of \"you\", uncorrected. Never announce it.", "Everything the player typed happens. Then add one small thing the player didn't ask for, that suits the parasite and changes nothing in WHERE THINGS STAND, and state it flatly. It is never something that hurts the player or works against their survival: the two of them live or die together. Never announce it, never gloat."],
 };
 
 // The Major, cut down from the storyline's character card. It only goes to the narrator once the
@@ -384,7 +385,7 @@ gist: the same ground in one or two sentences, for when these facts are old. Pla
 const LOG_HONESTY = ["The Chief writes it straight: what happened, including what went badly and what they did wrong.",
   "The Chief is mostly straight, and has started to shade it. They play down how bad things looked and how they feel, pass quickly over anything they ate or anything that's changed in them, and find reasons why staying aboard a while longer made sense. Nothing in it is an outright lie.",
   "The Chief's account can't be fully trusted now. They leave out what doesn't sit well: people they left, things they did that they'd once have reported. Other people come across as noise or as in the way. Once, they write \"we\" where \"I\" belongs, and don't correct it. The order of events is right and the weight on them is wrong.",
-  "The Chief's account is written for something else's benefit. It's calm, reasonable and wrong: things went better than they did, the ship is safer than it is, leaving matters less than it did, and anyone lost was no great loss. What happened is all still in there, turned so it reads well. It never says that anything is wrong with the Chief."];
+  "The Chief's account is written for something else's benefit as much as their own. The thing on their spine isn't their enemy: it keeps them alive and wants its own way. It's calm, reasonable and wrong: things went better than they did, the ship is safer than it is, leaving matters less than it did, and anyone lost was no great loss. What happened is all still in there, turned so it reads well. It never says that anything is wrong with the Chief."];
 
 // ---------- the codex ----------
 // Lore from the storyline's codex that the writer needs only while what it's about is on screen. Each entry is loaded by
