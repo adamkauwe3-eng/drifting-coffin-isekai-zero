@@ -428,6 +428,17 @@ const Game = (() => {
     const sawAt = new Map(visible(ship, g).map(e => [e.id, { x: e.x, y: e.y, room: e.room, near: touching(g, e) }])), named = new Set(); let placed = 0;
     const d = S.dice([ship.seed, ship.difficulty, "turn", ++g.turn].join("/"));
     const say = s => events.push(s);
+    // The worm takes the Chief for a turn. Three worms eaten: a small thing, on 4 in 20. More, or the last area: the whole turn, on
+    // 7 in 20. The roll is secret and has its own dice, so nothing else that's rolled moves. The player can also hand it the turn
+    // ("yield"). While it has them the infected take no notice of the Chief. Survivors and the Major still do.
+    // The first turn at each of those levels it asks for it, once, and never again.
+    const wormLvl = stage(ship, g), gave = String(ask.do) === "yield" && wormLvl >= 2;
+    const driven = wormLvl >= 2 && (gave || S.dice([ship.seed, ship.difficulty, "worm", g.turn].join("/")).int(1, 20) <= (wormLvl >= 3 ? 7 : 4)) ? wormLvl : 0;
+    let ignored = false; const ignore = () => { if (!ignored) { ignored = true; say("The infected take no notice of you."); } };
+    if (wormLvl >= 2 && !(g.asked >= wormLvl)) { g.asked = wormLvl;
+      say(wormLvl >= 3 ? "Something asks you, from just behind your own thoughts, to let it drive when it needs to. Give it the word and it will. It won't ask again." : "Something asks you, from just behind your own thoughts, to let it have a hand now and then. Give it the word and it will. It won't ask again."); }
+    if (driven) { g.driven = { turn: g.turn, full: driven >= 3, gave };
+      say(gave ? (driven >= 3 ? "You let it have you. Your body does what it wants, and you watch." : "You let it have a hand. It does one small thing with it.") : driven >= 3 ? "The thing on your spine has you for this one. Your body does what it wants, and you watch." : "Your body does one small thing you didn't tell it to."); }
     const small = n => Math.max(-2, Math.min(2, Math.round(+n) || 0));
     const want = {
       go: String(ask.go || ""), do: String(ask.do || "none"), target: String(ask.target || ""), aim: String(ask.aim || ""), aims: ask.aims && typeof ask.aims === "object" ? ask.aims : {},
@@ -564,7 +575,7 @@ const Game = (() => {
     // Being pulled isn't always a rush. A d3 says which: 1 attack, 2 regroup, 3 ambush. If there's nobody to regroup with
     // it waits somewhere instead, and the other way round. If it can do neither, it attacks.
     function pull(e, far) {
-      if (e.awake || e.kind === "grabber") return;
+      if (driven || e.awake || e.kind === "grabber") return;
       e.awake = true; e.seek = e.plan = e.lair = null; e.set = false;
       if (KIND[e.kind].boss || e.choir || touching(g, e)) return;
       const r = d.int(1, 3), it = cap(crowd(e)), many = e.n > 1, seen = inView(e);
@@ -624,6 +635,7 @@ const Game = (() => {
       // the Major looks after the Major, better when used to acting alone
       const pal = one === M && M && e.kind !== "hunter" && d.roll() > (M.lead > RELIANT ? .8 : M.lead < INDEPENDENT ? .2 : .4) ? null : one;
       if (!pal) {
+        if (driven) return ignore();
         if (M?.with && !M.turned && e.kind !== "worms" && M.bond >= CLOSE && d.roll() < (M.bond >= ATTACHED ? .55 : .4)) return hitMajor("The Major gets between you and it.", 0, how2(e));
         return hurt(why, e.kind === "worms", how2(e));
       }
@@ -1235,6 +1247,7 @@ const Game = (() => {
         };
         for (const e of g.groups) {
           if (e.gone || !e.n || e.kind === "grabber") continue;
+          if (driven) continue;          // the worm has the Chief: none of them come for one of their own
           const across = g.room !== null && g.hold && e.room === null && touching(g, e) && !going(e) && wallOn(g.room);   // you at the door, it on the other side of what you built
           if (across) { e.touch = null; if (e.awake && !(e.stun >= g.turn)) { if (meets(e, across) && e.n) { e.room = g.room; e.touch = g.turn; } else if (e.n && g.walls.includes(across)) goRound(e); } continue; }
           const off = !e.awake && !!e.seek?.off;   // a Licker on its way off, as long as nothing gives the player away
@@ -1481,6 +1494,7 @@ const Game = (() => {
         if (g.grip.from === g.turn) return;
         const r = d.int(1, 3); e.twist = r; rolls.push(`The Grabber: ${r} of 3, holding on`);
         if (dodged && want.skill + strong + tireless >= NEED[r]) return free("You get one arm loose, and then the rest of you.");
+        if (driven) return free("It lets go of you.");
         return hurt(d.pick(["It has you by both arms, and it pulls.", "It takes a better hold, high and low, and pulls both ways at once.", "It braces against the door frame and pulls, slowly, the way you'd take a bird apart."]), false, "crush");
       }
       if (g.room === null) return void arms();
@@ -1568,6 +1582,7 @@ const Game = (() => {
       const able = on.filter(e => !(e.stun >= g.turn) && !(e.reform >= g.turn - 1) && !["screamer", "choir"].includes(e.kind) && !(e.choir && !e.awake) && !(e.kind === "licker" && !e.awake)); if (!able.length) return true;
       const bodies = able.reduce((s, e) => s + (mob(e) ? e.n : 0), 0), big = able.some(e => !["horde", "boomer"].includes(e.kind));
       const lvl = want.skill + tireless - (limp("leg") ? 1 : 0) - (rotAt(ship, g) ? 1 : 0) + (want.push ? strong : 0) - (able.some(e => e.twist === 3) ? 1 : 0) + (won && able.every(mob) ? 1 : 0), what = able.length === 1 ? the(able[0]) : "them";
+      if (driven) { say(`You walk through ${what}, and ${what === "it" ? "it lets" : "they let"} you.`); return true; }
       if (lvl >= 1 || (lvl >= 0 && !big && bodies <= 1)) { if (want.push || block) say(`You get past ${what} without being touched.`); return true; }
       if (want.push && lvl < 1 && (bodies >= 3 || big) && (block || lvl < 0)) { hurt(`You try to force your way past ${what} and get dragged back.`); return false; }
       hurt(want.push || block ? `You shove past ${what} and pay for it.` : `${cap(what === "them" ? "one of them" : what)} gets you as you go.`);
@@ -2137,6 +2152,7 @@ const Game = (() => {
           say({ goliath: "You eat the Goliath's worm. It goes down easier than it should. Heat runs through your arms and back, and everything you're carrying weighs nothing.", legion: "You eat the long one, all of it, hand over hand. It goes down easier than it should. For a moment there are a lot of you. Then there's only you, and somehow there's more room around you than there was.", hunter: "You eat the Hunter's worm. It goes down easier than it should. You can feel things moving, through walls and doors, as clearly as your own hands.", worms: "You eat the knot. It goes down easier than it should. The ache goes out of your legs and your breathing slows, and you can't remember being tired.", choir: "You eat the Choir's worm. It goes down easier than it should. It settles in your throat, and you know that if you scream now, everything will hear it." }[k]);
           break;
         }
+        case "yield": ticks = Math.max(ticks, 1); if (!driven) say("You offer. Nothing takes you up on it."); break;
         case "scream":
           if (!has(g, "Scream")) { say("You scream. It changes nothing."); return; }
           if (g.turn - g.yelled < 15) return say("You try, and there's nothing left in your throat yet.");
