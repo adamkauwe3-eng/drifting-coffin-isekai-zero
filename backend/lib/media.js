@@ -1,0 +1,90 @@
+// Built from /media.js by build.py. Change that file, not this one.
+// Pictures, video and sound. Put a file next to this one, or in a folder beside it, and write its name here.
+// An empty name means it isn't there yet, and the game leaves it out.
+const MEDIA = {
+  opening: "media/opening.mp4",     // plays full screen when a new game starts, with a Skip button. MP4 or WebM.
+  logo: "media/logo.webp",          // the title on the main menu and pause screen, see-through around the letters. Without it, plain text.
+  still: "media/start.jpg",         // the picture on the main menu with "Push to start" on it. Pressing it plays the opening.
+  menu: "",                         // a picture behind the main menu, in place of the drawn ship. JPG, PNG or WebP.
+  // The Links page on the main menu. Each one is { name, to, note }. "to" has to start with https://. With none, there's no Links button.
+  links: [],
+  // One line shown under the links: who made this and what may be done with it.
+  notice: "Drifting Coffin, its rules, text, code and artwork \u00a9 2026 Adam Kauwe. All rights reserved.",
+  // The manual's pages as pictures, by page number, 1 to 12. Tall ones, 3 wide by 4 high, PNG or WebP.
+  // A page with a picture shows it, with the page's words kept underneath under "Read this page as text". A page without one shows the words.
+  manual: { 1: "media/manual-01.png", 2: "media/manual-02.png", 3: "media/manual-03.png", 4: "media/manual-04.png", 5: "media/manual-05.png", 6: "media/manual-06.png", 7: "media/manual-07.png", 8: "media/manual-08.png", 9: "media/manual-09.png", 10: "media/manual-10.png", 11: "media/manual-11.png", 12: "media/manual-12.png" },
+  music: {                          // one track for each section, by its number. MP3 or WAV. A section without one is quiet.
+                                    // For a track that was mastered louder than the rest, write it as { file, level } to play it lower.
+    1: "media/section-1.mp3",       // Crew Habitation
+    2: { file: "media/section-2.mp3", level: .73 },   // Command
+  },
+  // The back layer: a picture behind the story, for wherever the player is. JPG, PNG or WebP. Tall ones fit a phone best.
+  // The closest match wins: the room by its name, then its area by number, then "any".
+  //   "The Bridge": one kind of room, by the name on its sign    3: everywhere in area 3
+  //   "3 hall": only the halls of area 3                         "long hall": the halls between areas
+  // Write a list, ["a.jpg", "b.jpg"], and the rooms share them out. A room always keeps the same one, and halls get a stretch each.
+  // Wide pictures get cropped to the middle on a phone. To keep something else in view, write { file, x: 80 } for 80% across.
+  // They're only backdrops. What's really in a place is up to the story, and nothing here is told to it.
+  scenes: {
+    any: { file: "media/scene-any.jpg", x: 30 },   // a stand-in, cut from the opening video
+    "Your Quarters": { file: "media/your-quarters.webp", x: 56 },
+    "Security Office": { file: "media/security-office-103.webp", x: 41 },
+    "Maintenance Landing": { file: "media/maintenance-landing.webp", x: 50 },
+    "Locker Room": { file: "media/locker-room.webp", x: 46 },
+    "Laundry": { file: "media/laundry.webp", x: 55 },
+    "Pantry": { file: "media/pantry.webp", x: 53 },
+    "Crew Mess": { file: "media/crew-mess.webp", x: 38 },
+    "Crew Cabins": { file: "media/crew-cabins.webp", x: 42 },
+    "Bathroom": { file: "media/bathroom.webp", x: 45 },
+    // Halls go by shape and by the way the player is facing: straight, bend (drawn going left, and flipped for a right turn),
+    // tee (a wall ahead, and a way off to each side), side (a way ahead and another off to the side), cross, end, and door
+    // (a big locked one straight ahead). "hall" is for every area, and "3 hall" adds to it or replaces it in area 3.
+    hall: {
+      straight: { file: "media/hall-straight.webp", x: 37 },
+      bend: { file: "media/hall-bend.webp", x: 25 },
+      tee: { file: "media/hall-tee.webp", x: 83 },
+      side: { file: "media/hall-side.webp", x: 50 },
+      cross: { file: "media/hall-cross.webp", x: 50 },
+      end: { file: "media/hall-end.webp", x: 55 },
+      door: { file: "media/hall-1a.webp", x: 11 },
+    },
+    // Command
+    "Bridge": { file: "media/bridge.webp", x: 50 },
+    "Shipmaster's Office": { file: "media/shipmasters-office.webp", x: 50 },
+    "Communications": { file: "media/communications.webp", x: 50 },
+    "Officers' Cabins": { file: "media/officers-cabins.webp", x: 44 },
+    "Briefing Room": { file: "media/briefing-room.webp", x: 50 },
+    "Server Closet": { file: "media/server-closet.webp", x: 50 },
+    "2 hall": {
+      straight: [{ file: "media/hall-2-straight-a.webp", x: 50 }, { file: "media/hall-2-straight-b.webp", x: 50 }, { file: "media/hall-2-straight-c.webp", x: 50 }, { file: "media/hall-2-straight-d.webp", x: 50 }],
+      bend: [{ file: "media/hall-2-bend-a.webp", x: 38 }, { file: "media/hall-2-bend-b.webp", x: 46 }],
+      tee: [{ file: "media/hall-2-tee-a.webp", x: 50 }, { file: "media/hall-2-tee-b.webp", x: 50 }],
+      side: [{ file: "media/hall-2-side-a.webp", x: 42 }, { file: "media/hall-2-side-b.webp", x: 40 }],
+      cross: [{ file: "media/hall-2-cross-a.webp", x: 50 }, { file: "media/hall-2-cross-b.webp", x: 50 }],
+      end: { file: "media/hall-2-end.webp", x: 50 },
+      door: [{ file: "media/hall-2-door-a.webp", x: 50 }, { file: "media/hall-2-door-b.webp", x: 50 }, { file: "media/hall-2-door-c.webp", x: 50 }],
+    },
+    // The halls between areas: the open run, and the picture for when a big locked door is straight ahead.
+    "long hall": { straight: { file: "media/long-hall-straight.webp", x: 50 }, door: { file: "media/long-hall-door.webp", x: 52 } },
+    "1 hall": {
+      straight: [{ file: "media/hall-1c.webp", x: 45 }, { file: "media/hall-straight.webp", x: 37 }, { file: "media/hall-1b.webp", x: 8 }],
+    },
+  },
+  // The middle layer: whoever is here with the player, standing in front of the picture. See-through PNG or WebP, cropped to the feet.
+  sprites: {
+    // One picture each, or { normal, helmet, hurt, hostile } to change with how the Major is. Any that's missing uses normal.
+    // The Major you get for each answer to Romance. The page picks, in this order: hostile (fighting the player), then what the
+    // Major did this turn (rifle, pistol, strike), helmet, smile (the bond just rose), sad (the player is Critical and the Major
+    // has come to care), hurt, tired (the bond just fell), smirk (on first-name terms), and normal. Any that's missing uses normal.
+    // A list is shared out by turn. The armored pictures show no face, so both Majors use the same ones.
+    major: {
+      women: { normal: "media/major-women-normal.webp", smile: "media/major-women-smile.webp", smirk: "media/major-women-smirk.webp", sad: "media/major-women-sad.webp", hostile: "media/major-women-hostile.webp", helmet: "media/major-women-helmet.webp",
+        rifle: "media/major-act-rifle.webp", pistol: "media/major-act-pistol.webp", strike: ["media/major-act-strike.webp", "media/major-act-spear.webp"] },
+      men: { normal: "media/major-men-normal.webp", smile: "media/major-men-smile.webp", smirk: "media/major-men-smirk.webp", sad: "media/major-men-sad.webp", hostile: "media/major-men-hostile.webp", helmet: "media/major-men-helmet.webp", hurt: "media/major-men-tired.webp", tired: "media/major-men-tired.webp",
+        rifle: "media/major-act-rifle.webp", pistol: "media/major-act-pistol.webp", strike: ["media/major-act-strike.webp", "media/major-act-spear.webp"] },
+    },
+    survivors: [],                  // as many as you like. Each survivor always gets the same one.
+    dog: "", hauler: "",
+  },
+};
+export default MEDIA;

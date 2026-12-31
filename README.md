@@ -6,13 +6,19 @@ Designed and directed by Adam Kauwe.
 
 ## What is here
 
-- `index.html`: the page and the interface.
-- `ship.js`: builds the ship from a seed.
-- `game.js`: the rules. Decides what every move does.
-- `story.js`: the prompts and the hand-offs between the code and the models.
-- `connect.js`, `engine.js`: how the game reaches a model. This is the part to replace with the platform's own calls.
-- `media.js` and `media/`: pictures, the opening video and the music.
-- `tests/`: run each with `node tests/<name>.js`. Each should end with `bad 0`.
+- `ship.js`, `game.js`, `story.js`: the game itself. The ship generator, the rules and the prompts. These are the files to change.
+- `media.js`: which picture, sprite and music file goes with what.
+- `build.py`: copies those four into `backend/lib` as modules the platform's server can import. Run it after changing any of them.
+- `backend/`: what runs on Isekai Zero's server, out of the player's reach. `functions/play.js` plays a turn, `config.js` picks the models, `tables.sql` is the one table that holds each player's run.
+- `frontend/`: what the player's browser gets. The page, the pictures and music, and a small `engine.js` that sends the typed move to the server and shows what comes back. No rules, no ship and no prompts.
+- `tests/`: run each with `node tests/<name>`. Each should end with `bad 0`. `server.mjs` plays the server's turn function against a stand-in platform.
+
+## How it differs from the standalone game
+
+- The models are Isekai Zero's, paid for by the player in Arcane. There is no key to paste and no Connection screen.
+- The run is kept on the server for each signed-in player.
+- The ship screen is gone. The page only ever knows what the player has seen.
+- Nothing links out to GitHub or to the write-up.
 
 ## History
 

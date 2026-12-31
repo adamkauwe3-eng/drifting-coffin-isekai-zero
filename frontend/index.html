@@ -85,7 +85,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
       <button data-open="m-new" class="late" id="go-new" hidden>New game</button>
       <button data-open="m-help" class="late" hidden>Manual</button>
       <button data-open="m-set" class="late" hidden>Settings</button>
-      <button data-open="m-link" class="late" hidden>Connection<small id="link-now"></small></button>
+      <button data-open="m-link" class="late" hidden style="display:none">Connection<small id="link-now"></small></button>
       <button data-open="m-links" class="late" id="go-links" hidden>Links and credits</button>
       <button id="go-film" hidden>Watch the opening</button>
       <button id="account" hidden>Account and Arcane</button>
@@ -513,9 +513,6 @@ h3{margin:10px 0 0;font-size:17px}dl{margin:0;display:grid;gap:8px}dt{font-weigh
 </div></div>
 </div>
 
-<script src="ship.js"></script>
-<script src="game.js"></script>
-<script src="story.js"></script>
 <script src="connect.js"></script>
 <script src="engine.js"></script>
 <script src="media.js"></script>
@@ -960,13 +957,13 @@ settings();
 
 // ---------- the connection ----------
 const JOBS = { write: "Writer", read: "Reader", direct: "Planner", check: "Checker" };
-const linkNow = () => { const c = Connect.conf; $("link-now").textContent = Connect.inside ? "Claude" + (c.lite ? ", lite mode" : "") : Connect.on ? c.models.write + (c.lite ? ", lite mode" : "") : Connect.picked ? (Connect.missing === "key" ? "Paste your key again" : "Not finished") : "No model yet"; };
+const linkNow = () => { const c = Connect.conf; $("link-now").textContent = Connect.inside ? "Isekai Zero" : Connect.on ? c.models.write + (c.lite ? ", lite mode" : "") : Connect.picked ? (Connect.missing === "key" ? "Paste your key again" : "Not finished") : "No model yet"; };
 const via = () => $("m-link").querySelector("[name=via]:checked")?.value || "", asks = () => $("l-lite").checked ? ["read"] : $("l-each").checked ? ["write", "read", "direct", ...($("l-check").value.trim() ? ["check"] : [])] : ["write"];
 const money = n => n < .00001 ? "under $0.00001" : "$" + (n >= 1 ? n.toFixed(2) : n >= .01 ? n.toFixed(3) : n.toFixed(5)), short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n);
 function linkUp() {                      // the form, as it was last saved
   const c = Connect.conf, r = Engine.run?.spent;
   $("link-form").style.display = Connect.inside ? "none" : "contents"; $("link-go").hidden = Connect.inside;
-  $("link-say").textContent = Connect.inside ? "This copy runs on Claude, and a page on claude.ai can't call any other service. The standalone copy can. There you pick a service, paste your own key and choose a model for each job." : "The game plays on your own account. Your key goes to the service you pick and nowhere else.";
+  $("link-say").textContent = Connect.inside ? "This game runs on Isekai Zero's own AI models. Each turn costs Arcane from your balance, up to the allowance you give it. Account and Arcane in the menu shows what it has used." : "The game plays on your own account. Your key goes to the service you pick and nowhere else.";
   for (const v of ["openrouter", "tencent", "own"]) $("v-" + v).checked = c.via === v;
   for (const v of ["intl", "us", "cn"]) $("r-" + v).checked = (c.region || "intl") === v;
   $("l-lite").checked = c.lite; $("l-strict").checked = !!c.strict; $("l-url").value = c.url; $("l-key").value = ""; $("l-keep").checked = c.keep; $("l-think").checked = c.think; $("l-each").checked = !!(c.models.read || c.models.direct || c.models.check);
