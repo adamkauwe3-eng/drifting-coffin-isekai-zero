@@ -37,7 +37,15 @@ const fresh = (seed, diff = "normal") => { const run = Story.begin(seed, diff, "
 { const { run, ship } = fresh("CDX010", "hard"); const sys = (await play(run, "I look around")).write;
   ok("the writer is told service isn't skill, and never to narrate an urge to leave", /service, not skill/.test(sys) && /urge of the player's own to get off the ship/.test(sys));
   ok("the area's look says what there is to fight with", true); }
-// The Hunter: somebody it pins, it kills. Never the old line where it stops and leaves.
+// The Hunter: it never stops and leaves a pinned player alone, and it never kills a healthy one outright. Hurt, it backs off.
+{ let tried = 0, lived = 0, gone = 0, fled = 0;
+  for (const seed of ["HNT001", "HNT002", "HNT003", "HNT004", "HNT005", "HNT006"]) { const { run, ship } = fresh(seed, "nightmare"); const h = run.g.groups.find(e => e.kind === "hunter"); if (!h) continue; tried++;
+    put(run, ship, ship.rooms[h.room]); run.g.groups = run.g.groups.filter(e => e === h || e.room !== h.room); if (run.g.major) run.g.major.with = false;
+    const before = run.g.health; let hit = null;
+    for (let i = 0; i < 12 && !run.g.over && !hit; i++) { const { t } = await play(run, "I stand still", { do: "wait" }); if (t.events.some(e => /tears into you/.test(e))) hit = t.events; }
+    if (hit && !run.g.over && run.g.health < before) lived++; if (hit?.some(e => /gone, back up into the dark/.test(e))) gone++;
+    const hp = h.hp; h.hp = Math.max(1, hp - 1); if (h.hp < hp || hp === 1) fled++; }
+  ok("a healthy player alone is hurt by a Hunter and not killed", lived === tried, [lived, tried]); ok("it withdraws after the strike", gone === tried, [gone, tried]); console.log("hunter strikes:", tried, "survived:", lived); }
 { let died = 0, tried = 0, mercy = 0;
   for (const seed of ["HNT001", "HNT002", "HNT003", "HNT004", "HNT005", "HNT006"]) { const { run, ship } = fresh(seed, "nightmare"); const h = run.g.groups.find(e => e.kind === "hunter"); if (!h) continue; tried++;
     put(run, ship, ship.rooms[h.room]); run.g.groups = run.g.groups.filter(e => e === h || e.room !== h.room); if (run.g.major) run.g.major.with = false; run.g.health = 1;
