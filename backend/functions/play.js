@@ -237,7 +237,7 @@ export async function turn({ data, player, db, ai, memory, send, refuse }) {
 
   // The checker reads the passage behind the player and keeps the record of ordinary things straight.
   // In Lite the writer's own record came with the passage and is settled here without another call. Bare keeps no record.
-  if (!t.ooc && !bare) { try { await Story.check(run, t, lite ? async () => null : async p => object(await ask("check", p))); await save(db, id, run); } catch (e) { if (e?.code === "allowance_needed" || e?.code === "no_balance") throw e; } }
+  if (!t.ooc && !bare) { try { await Story.check(run, t, lite ? async () => null : async p => object(await ask("check", p))); await save(db, id, run); } catch (e) { if (e?.code === "allowance_needed" || e?.code === "no_balance" || e?.code === "dev_arcane_empty") throw e; } }
   const shownTurn = shown(run, t);                // before the log takes the turn in
   let logged = null; const why = Story.logDue(run, false);
   if (why) { await tell({ s: "Writing the log…" }); logged = await writeLog(run, why, ask); if (logged) await save(db, id, run); }

@@ -7,17 +7,18 @@ const Engine = (() => {
     if (e?.code === "refused") return e.message;
     if (e?.code === "no_balance") return "You're out of Arcane, so the game can't ask a model. Nothing was played.";
     if (e?.code === "allowance_needed") return "The game needs an allowance to ask a model. Nothing was played.";
+    if (e?.code === "dev_arcane_empty") return "The testing credits are used up for now, so the game can't ask a model. Nothing was played. Try again later.";
     if (e?.code === "not_signed_in") return "Sign in to play.";
     return "The server didn't answer. Nothing was played. Try again in a moment.";
   };
-  // Nobody plays without signing in: the run is kept for the player, and the player's own Arcane pays for the models.
+  // Nobody plays without signing in: the run is kept for the player. In test mode the creator's testing credits pay for the models.
   function gate() {
     return new Promise(() => {
       const box = document.createElement("div"); box.id = "gate";
       box.style.cssText = "position:fixed;inset:0;z-index:99;display:grid;place-content:center;gap:18px;padding:28px;background:#0b0f10;color:#d8e2df;text-align:center;font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif";
       const h = document.createElement("h1"); h.textContent = "Drifting Coffin"; h.style.cssText = "margin:0;font:400 34px/1.1 'Saira Stencil One',system-ui,sans-serif;letter-spacing:.06em";
       const p = document.createElement("p"); p.style.cssText = "margin:0 auto;max-width:30em"; p.textContent = "Sign in with your Isekai Zero account to play. Your run is kept for you, so you can pick it up on any device.";
-      const q = document.createElement("p"); q.style.cssText = "margin:0 auto;max-width:30em;opacity:.75;font-size:14px"; q.textContent = "Every turn asks one of Isekai Zero's AI models, and that costs Arcane from your own balance, up to the allowance you give this game. You can see what it has used, and take the allowance back, under Account and Arcane in the menu.";
+      const q = document.createElement("p"); q.style.cssText = "margin:0 auto;max-width:30em;opacity:.75;font-size:14px"; q.textContent = "The game is in test mode. Every turn asks one of Isekai Zero's AI models, and for now the creator's testing credits pay for that, not your Arcane. The terms are on the next screen.";
       const b = document.createElement("button"); b.type = "button"; b.textContent = "Sign in"; b.style.cssText = "justify-self:center;padding:12px 28px;font:inherit;font-weight:700;color:#0b0f10;background:#8fd0c2;border:0;border-radius:4px;cursor:pointer";
       b.addEventListener("click", () => isekai.player.signIn());
       box.append(h, p, q, b); document.body.append(box);
@@ -26,7 +27,7 @@ const Engine = (() => {
   // Alpha testing. The game is in test mode, and playing it means the creator can read the runs. The box opens with the
   // game until the player accepts, and there is no playing without it: the other button leaves. On release this box goes.
   const sheet = (id, label) => { const box = document.createElement("div"); box.id = id; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", label);
-    box.style.cssText = "position:fixed;inset:0;z-index:98;display:grid;place-content:center;gap:16px;padding:26px;background:#0b0f10;color:#d8e2df;font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif;overflow:auto"; return box; };
+    box.style.cssText = "position:fixed;inset:0;z-index:98;display:grid;align-content:safe center;justify-content:center;gap:14px;padding:22px;background:#0b0f10;color:#d8e2df;font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif;overflow:auto"; return box; };
   const head = (id, text) => { const h = document.createElement("h1"); h.id = id; h.textContent = text; h.style.cssText = "margin:0;font:400 28px/1.15 'Saira Stencil One',system-ui,sans-serif;letter-spacing:.05em;color:#B8D98A"; return h; };
   const para = t => { const e = document.createElement("p"); e.style.cssText = "margin:0;max-width:32em"; e.textContent = t; return e; };
   // Leaving. A page can't close its own tab, so this covers the game and stays there. Nothing behind it can be reached.
@@ -52,7 +53,9 @@ const Engine = (() => {
         if (share === true) { box.remove(); done(); } else { yes.disabled = false; say.textContent = "That couldn't be saved. Try again in a moment."; }
       });
       row.append(yes, btn("Exit", false, () => left(false)));
-      box.append(head("alpha-h", "Test mode"), para("Drifting Coffin is in test mode. It's an alpha game on an alpha feature."), para("There's a fixed limit on how much can be played. It comes out of the creator's own budget for testing, and when it's used up the game stops until it's filled again."), para("Playing in test mode means your runs are shared with the creator. Reading them is how the bugs get found and fixed. If that isn't for you, exit."), small, say, row);
+      const list = document.createElement("ul"); list.style.cssText = "margin:0;padding-left:1.2em;max-width:32em;display:grid;gap:8px";
+      for (const t of ["It can change at any time. It may be open only until the day's testing credits are used up.", "It can be closed if people deliberately abuse the good nature and honesty of the arrangement.", "The creator can turn it on and off at will.", "If it's turned off, the front page will always be changed to say so, plainly and honestly."]) { const li = document.createElement("li"); li.textContent = t; list.append(li); }
+      box.append(head("alpha-h", "Test mode"), para("Drifting Coffin is in open testing. While it is, your turns are paid for out of the creator's own testing credits, not your Arcane."), para("This isn't offered as a right. It's a friendly, well-meant gift that's meant to be good for both sides: you get to play, and the creator gets to see how the game holds up."), list, para("In return, your runs are shared with the creator. Reading them is how the bugs get found and fixed. If that isn't for you, exit."), small, say, row);
       document.body.append(box); yes.focus();
     });
   }
