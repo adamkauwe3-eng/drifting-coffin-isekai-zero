@@ -2552,7 +2552,7 @@ const Game = (() => {
       ...(g.trap ? [`A directional charge is set ${g.trap.room === null ? `in the hall, ${away(g, g.trap) ? away(g, g.trap) * METRES + " m " + bearing(g, g.trap.x, g.trap.y) : "right here"}` : "on a doorway"}, and the player has the trigger.`] : []),
       ...(carried(g).includes("sensor") ? [`Motion sensor: ${count(contacts(ship, g).length, "contact", "contacts")} moving nearby, and one right on top of the player.`] : []),
       ...(bodies ? [`Bodies here that haven't been searched: ${bodies}.`] : []),
-      ...(g.worm && g.worm.room === g.room && away(g, g.worm) <= 1 ? [`The ${KIND[g.worm.kind].name}'s worm is here, still alive.`] : []),
+      ...(g.worm && g.worm.room === g.room && away(g, g.worm) <= 1 ? [`The ${KIND[g.worm.kind].name}'s worm is here, still alive. Eaten, it would give the player ${KIND[g.worm.kind].boss}.`] : []),
       ...(g.major?.met ? [`The Major: ${majorLine(ship, g)}.`] : []),
       ...(g.evac ? ["The ship is being evacuated. The reactor is going."] : []),
       `Survivors here: ${pals.map(s => `${s.id}: ${s.name}, ${s.hurt ? "hurt, with " + sign(s.wound) + ", " : ""}${s.told ? (s.has ? "has " + POCKET[s.has][0] + ", " : "has nothing left to give, ") : ""}${s.tested ? (s.sick ? "tested infected, " : "tested clean, ") : ""}${s.with ? "with the player" : "staying in this room"}`).join(" | ") || "none"}.`,
