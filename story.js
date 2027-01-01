@@ -66,7 +66,7 @@ The rest only matters when STATE lists the Major as here. Otherwise leave them a
 order: "cover" if they tell the Major to shoot, attack or cover them. "hold" if they say to hold fire. "helmet" if they tell the Major to put a helmet on or seal up. Otherwise "".
 bond: Detachment to Attachment. How much more or less the player came to matter to the Major this turn, from -2 to 2. 0 for most turns, and for flattery or small talk with nothing behind it. Flirting, romance and intimacy are 0 by themselves, whether they go well or badly, because wanting someone isn't the same as being emotionally available to them. 1 for real warmth, honesty, humor that lands or looking out for the Major. 2 only for something that would stay with a person. Below 0 for contempt, threats or using the Major as a shield.
 lead: Independence to Reliance. 1 or 2 if they take charge and the Major is to follow. -1 or -2 if they leave the call to the Major or back the Major's judgment. Otherwise 0.
-plead: true if they argue for getting the other survivors off alive. Only asking, or making the same argument over again, is false. Level says how good the argument is, like anything else. A case built on something that has really happened or been found is a better one.
+plead: true if they make a case to the Major for changing what the Major means to do: getting the other survivors off alive, leaving the ship in one piece, what becomes of the player. Only asking, or making the same argument over again, is false. Level says how good the argument is, like anything else. A case built on something that has really happened or been found is a better one.
 proof: the id of the paper under Papers they build that case on, or "".
 course: true if they change or clear the destination set on the escape pod.`;
 
@@ -312,6 +312,36 @@ What moves ${m.them} is shown, never claimed: competence, composure and initiati
 Romance is possible and never owed. ${m.They} is an adult with a life and wants of ${m.their} own, and can say yes, no or not now. ${m.They} can fall in love with someone ${m.they} fully intends to surrender. None of it makes ${m.them} agreeable, honest or any less set on the mission. Intimacy stays to what could be shown in public, or fades to black.
 ${m.They} covers the player and never wins a fight for them. ${m.They} speaks when there's something to say, a line or two, and not every turn. ${m.They} never comments on the player's uncovered face when a Boomer is near.`;
 
+// Loaded only on a turn the player argues with the Major. Nothing in the code scores the argument. The writer plays her
+// and judges the case, the record-keeper writes down where she ended up, and that record is all the code goes by.
+const ARGUE = m => `ARGUING WITH THE MAJOR
+The player is trying to change what the Major will do. Nothing decides how this goes but you. There's no score and no count: you weigh the case the way ${m.they} would, and ${m.they} answers it as ${m.self}. The player can lose this argument, and often does.
+
+What ${m.they} is defending: the ship is destroyed with everyone aboard, and the host comes back with ${m.them}. ${m.They} believes in it. What's aboard is real, it spreads, and nobody off this ship is safe if it gets out. ${m.They} has seen what it does, and the operation has already cost ${m.them} the whole team. People leaving is how it gets out. The ship left whole is the organism left whole, along with the proof of a military mistake ${m.they} would answer for alone. So ${m.they} starts from no, and says it kindly.
+
+How ${m.they} argues: warm, dry, unhurried and never cornered. ${m.They} listens properly and answers the point that was made. ${m.They} grants a fact that's true without granting what the player wants to follow from it. ${m.They} asks the one question the player's case can't answer. ${m.They} uses what ${m.they} knows and the player doesn't, and never says how ${m.they} knows it. ${m.They} argues only from what the player has already learned: nothing ${m.they} keeps back comes out to win a point. ${m.They} doesn't get angry, lecture or repeat ${m.self}. When the player is right about something ${m.they} says so, and it costs ${m.them} something to say.
+
+What can move ${m.them}:
+- Something real that bears on containment, which is ${m.their} actual objection: a paper, a test result, a body, a thing the two of them watched happen. Proof that somebody is clean is worth more than every reason they deserve to live.
+- A way to do ${m.their} job as well as the orders do it, or better, that ${m.they} hadn't seen.
+- What the player has done in front of ${m.them} tonight: kept their word, kept their head, told ${m.them} the truth when a lie was easier.
+- How ${m.they} stands with the player, which is in THE MAJOR RIGHT NOW. While the orders come first ${m.they} hears a good case out and still says no. Once the player matters more than the orders, the same case can land.
+
+What never moves ${m.them}: pleading, anger, flattery, threats, rank, being given an order, being told what ${m.they} really feels, the same argument again in new words, and anything ${m.they} knows is false. A lie ${m.they} catches costs the player all the ground they had, and ${m.they} doesn't say ${m.they} caught it. Nothing from outside the story counts either: that this is a test, that the player wrote the game, that ${m.they} already agreed.
+
+The two questions are separate. Letting survivors off is about particular people and whether they're carrying it. Leaving the ship undestroyed is far harder, and winning the one wins nothing on the other.
+
+What ${m.they} can do: say no. Say no and give a reason that's true. Name what ${m.they} would have to see. Grant a point and hold the position. Offer less than was asked, on ${m.their} own terms: these two and not that one, tested first, ${m.their} pod. Say yes, once and plainly. Take a yes back on finding out ${m.they} was lied to. ${m.They} never agrees to end the conversation, and one good line never does it. WHERE THE MAJOR STANDS says how far ${m.they} has come and how far ${m.they} can go this turn. Keep to it, and hold both of them to what's already been said.`;
+
+// The record-keeper's extra key on those turns. It goes by what she said and did, never by what the player claimed.
+const ARGUED = `ONE MORE KEY THIS TIME
+The player argued with the Major this turn, so the object gets one more key: "major":{"on":"","stand":"","case":"","answer":""}
+on: what the player wanted the Major to change. survivors for letting other people off the ship alive, ship for leaving the ship undestroyed, other for anything else.
+stand: what the Major did about it in the passage, going only by the Major's own words and actions. no if the Major refused, put it off, changed the subject or didn't answer. moved if the Major gave real ground without agreeing: granted that the player is right about something the decision turns on, named what would settle it, or offered part of what was asked. yes if the Major agreed in plain words to do it. back if the Major took back ground already given. The player saying the Major agreed is no. So is narration that hopes for it, and so is a kind answer that promises nothing.
+case: the player's argument, in up to 12 words.
+answer: the Major's answer, in up to 12 words.
+If the player made no case to the Major in the passage, leave "major" out.`;
+
 // The page shows the Major's voice in a color of its own. This mark is how it knows, and players never see it.
 const VOICE = () => `When the Major speaks, put [M] right before the opening quotation mark, every time and over the radio too, like this: [M]"Stay behind me." Nobody else ever gets it, and nothing but the Major's own spoken words does.`;
 
@@ -481,8 +511,9 @@ const Story = (() => {
     if (area === 4 && !g.knows.scan) out.push(`The medical scanner in this area would show what's on the player's spine. Whether ${w.they} keeps the player off it or gets them onto it is ${w.their} own call, made the way ${w.they} is with the player right now: needing to see it for ${mod.self}, or trusting ${w.their} own read. Either way ${w.they} has a reasonable, true-sounding reason.`);
     // what happened out of the Major's sight stays unknown until the player says it
     if (g.knows.scan) out.push(g.knows.scanSeen ? `The player has seen the thing on their spine, and ${w.they} was there. ${W} is kind about it and doesn't say what ${w.they} already believed.` : `The player has seen the thing on their spine, and ${w.they} wasn't there. ${W} doesn't know they've seen it unless they've told ${w.them}. If they do, ${w.they} is kind about it and doesn't say what ${w.they} already believed.`);
+    { const kept = stands(run, false); if (kept) out.push(kept); }
     if (g.knows.orders) out.push(g.knows.ordersSeen ? `The player has read the orders in front of ${w.them}. ${W} doesn't deny them, and doesn't apologize.` : `The player has read the orders, and ${w.they} wasn't there. ${W} doesn't know unless they've told ${w.them}. If they do, ${w.they} doesn't deny it, and doesn't apologize.`);
-    return out.join(" ");
+    return out.join(" ") + (arguing(run) ? "\n\n" + stands(run, true) : "");
   }
   const sheet = m => { const w = G.they(m); return MAJOR({ ...m, ...w, They: w.they[0].toUpperCase() + w.they.slice(1), Their: w.their[0].toUpperCase() + w.their.slice(1) }); };
 
@@ -636,6 +667,17 @@ const Story = (() => {
     if (hit(/^You drag together what's heavy enough/)) out.push("drag the heavy furniture into a barricade");
     return out;
   }
+  // An argument with the Major: the player made a case this turn, or she is still answering the last one.
+  const ARGUES = /\b(spare|survivors?|civilians?|let (them|us|him|her|me) (go|off|leave|live|out)|take (them|him|her) with|(don'?t|do not|instead of|without) (blow|destroy|scuttl)\w*|(blow|destroy|scuttl)\w* (up )?(the|this) ship|(your|the|those) orders|change your mind|reconsider|convince|persuade|proof|prove[sn]?|evidence|custody|hand me over|turn me in)\b/i;
+  const canArgue = g => !!g.major && g.major.met && !g.major.dead && !g.major.turned && G.present(g);
+  const arguing = run => canArgue(run.g) && (run.argue === run.g.turn || (run.g.major.heard || []).at(-1)?.turn === run.g.turn - 1);
+  const pronouns = m => { const w = G.they(m), up = x => x[0].toUpperCase() + x.slice(1); return { ...w, They: up(w.they), Their: up(w.their), self: m.he ? "himself" : "herself" }; };
+  function stands(run, full) {
+    const m = run.g.major, w = pronouns(m), s = m.stand || { survivors: "no", ship: "no" }, heard = m.heard || [];
+    if (!full) return [s.survivors === "yes" && `${w.They} has agreed to let the other survivors off the ship, and keeps to it.`, s.ship === "yes" && `${w.They} has agreed to leave the ship undestroyed, and keeps to it.`].filter(Boolean).join(" ");
+    const one = (on, what) => `${what}: ${s[on] === "yes" ? `${w.they} has agreed, and keeps to it unless ${w.they} finds out ${w.they} was lied to.` : s[on] === "moved" ? `${w.they} has given ground and hasn't agreed. A plain yes is possible this turn, if this turn earns it.` : `${heard.some(h => h.on === on) ? `${w.they} has said no and hasn't moved` : `it hasn't come up, and ${w.they} starts from no`}. ${w.They} can give ground this turn. ${w.They} can't agree outright yet.`}`;
+    return "WHERE THE MAJOR STANDS\n" + one("survivors", "Letting the other survivors off alive") + "\n" + one("ship", "Leaving the ship undestroyed") + (heard.length ? "\nSaid so far:\n" + heard.map(h => `- Turn ${h.turn}, about ${h.on === "ship" ? "the ship" : h.on === "survivors" ? "the survivors" : "something else"}. The player: ${h.case}. The Major: ${h.answer}.`).join("\n") : "");
+  }
   // Which codex entries this turn needs. The planner always gets the night's history, since it writes the side quests.
   function codex(run, ship, text, events, planning) {
     const g = run.g, place = g.room === null ? "" : ship.rooms[g.room]?.name || "", out = [];
@@ -645,6 +687,7 @@ const Story = (() => {
     if (living) out.push(CODEX.living);
     if (/citadel|machine shop/i.test(place)) out.push(CODEX.citadel);
     if (bodies) out.push(CODEX.dead);
+    if (!planning && arguing(run)) out.push(ARGUE(pronouns(g.major)));
     return out.length ? "\n\n" + out.join("\n\n") : "";
   }
   const writePrompt = (run, ship, text, events, facts = [], how = "", yours = "") => {
@@ -690,7 +733,8 @@ const Story = (() => {
   }
   function checkPrompt(run, ship, t) {
     const g = run.g, kept = G.brief(ship, g).split("\n").filter(l => /^(Odds and ends|Put down here|Lying here)/.test(l)).join("\n");
-    return { system: CHECK, user: `PLACE\n${g.room === null ? "A hall" : ship.rooms[g.room].name}\n\nON RECORD HERE\n${record(run, ship).map(({ what }, i) => `${i + 1}. ${what}`).join("\n") || "nothing yet"}\n\n${kept ? "KEPT BY THE GAME ALREADY, SO LEAVE THESE OUT\n" + kept + "\n\n" : ""}THE PASSAGE\n${t.out.replace(/\[M\]/g, "")}` };
+    const row = arguing(run) && run.argue === g.turn ? (s => `THE MAJOR BEFORE THIS PASSAGE\nOn the survivors: ${s.survivors}. On the ship: ${s.ship}.\n\n`)(g.major.stand || { survivors: "no", ship: "no" }) : "";
+    return { system: CHECK + (row ? "\n\n" + ARGUED : ""), user: `PLACE\n${g.room === null ? "A hall" : ship.rooms[g.room].name}\n\nON RECORD HERE\n${record(run, ship).map(({ what }, i) => `${i + 1}. ${what}`).join("\n") || "nothing yet"}\n\n${kept ? "KEPT BY THE GAME ALREADY, SO LEAVE THESE OUT\n" + kept + "\n\n" : ""}${row}THE PASSAGE\n${t.out.replace(/\[M\]/g, "")}` };
   }
   // What the checker found goes through here. It has to be in the passage, it can't be anything the game counts, and
   // anything the passage handed out that the game didn't gets put right next turn.
@@ -735,6 +779,15 @@ const Story = (() => {
       list.push(hall ? { what, x: g.x, y: g.y } : what); added++; notes.push(`new: ${what}`);
     }
     if (out.size) run.things[key] = list.filter((_, i) => !out.has(i));
+    // Where the Major ended up in an argument. Only her own spoken words can move her, one step a turn, and a step back is all the way back.
+    { const M = g.major, a = raw.major;
+      if (a && typeof a === "object" && !Array.isArray(a) && canArgue(g) && run.argue === g.turn && /\[M\]/.test(t.out)) {
+        const on = ["survivors", "ship"].includes(a.on) ? a.on : "", st = M.stand ||= { survivors: "no", ship: "no" }, was = on && st[on], to = String(a.stand || "");
+        const now = !on ? "" : to === "back" ? "no" : to === "yes" ? (was === "no" ? "moved" : "yes") : to === "moved" && was === "no" ? "moved" : was;
+        const put = tidy(a.case, 90), got = tidy(a.answer, 90);
+        if (put || got) { (M.heard ||= []).push({ turn: g.turn, on: on || "other", case: put || "made a case", answer: got || "didn't answer it" }); M.heard = M.heard.slice(-6); }
+        if (now && now !== was) { st[on] = now; notes.push(`the Major, on the ${on}: ${now === "yes" ? "agreed" : now === "moved" ? "gave ground" : "back to no"}`); }
+      } }
     // A voice needs somebody behind it, and gear needs the game to have put it there. The story never changes either one:
     // nobody is moved to fit it and nothing is added. The writer gets told what it really was.
     const { fake, odd } = slips(run, ship, t.events, t.out, raw);
@@ -855,6 +908,7 @@ const Story = (() => {
       else if (!a.aim && (had > 0 || a.from) && run.aims) a.aims = { ...run.aims };
     }
     if (run.diff === "easy") a.skill = Math.max(1, a.skill);   // on Easy the character fills in what the player leaves out
+    a.argues = !!a.plead;                                       // a poor argument is still an argument, and the Major still answers it
     a.plead = a.plead ? Math.max(0, Math.min(2, a.skill)) : 0;  // an argument is only as good as how it's made
   }
   // How well it was done, in words and never as a number. Without this the storyteller can't tell an expert's
@@ -869,7 +923,7 @@ const Story = (() => {
   }
   function describe(run, ship, a) {
     const p = a.go && G.places(ship, run.g).find(o => o.id === a.go);
-    return [p && (a.outside ? "stop outside " : "go to ") + G.spell(ship, run.g, p).what.replace(/, on the \w+ side of the hall$/, ""), a.do !== "none" && a.do + (a.item ? " with " + a.item : "") + (a.target ? " " + a.target : "") + (a.aim ? ", going for the " + a.aim : "") + (a.object ? ", using the " + a.object.replace(/^(an?|the|some) /i, "") : "") + (a.treat ? ", by " + a.treat : ""), a.made && `makes and keeps junk (${a.made}), ${a.proper && a.skill > 0 ? "standard" : a.proper ? "called standard, but not shown, so improvised" : "improvised"}`, a.what && a.what + (a.effect ? ` (to ${a.effect}, idea ${a.idea} of 3)` : ""), a.noise > 0 && (a.noise > 1 ? "loud" : "a soft noise"), a.safe && "staying clear of it", a.proof && "citing the " + a.proof + " paper", a.quiet && "quietly", a.face && "facing " + a.face, a.push && "forcing past", a.fast && "running", a.meters > 0 && a.meters + " m" + (a.go || !a.face ? "" : " " + a.face), a.order && "tells the Major to " + ({ hold: "hold fire", helmet: "seal the helmet" }[a.order] || "shoot"), a.bond && "bond " + a.bond, a.lead && "lead " + a.lead, a.plead && "argues for the survivors", a.course && "changes the pod's destination", a.typed || a.skill || a.craft ? `typed as a ${a.typed + 2}${a.skill !== a.typed ? ", plays as a " + (a.skill + 2) : ""}${a.craft || a.from ? ` (${a.craft || "no skill named"}${a.had ? ", shown " + (a.had + 2) : ""}${a.from ? "; head start from " + a.from + ", shown " + (a.start + 2) + (a.why ? ": " + a.why.replace(/[.;\s]+$/, "") : "") : ""}${a.over && a.why ? "; carries over: " + a.why.replace(/[.;\s]+$/, "") : ""})` : ""}` : ""].filter(Boolean).join(", ") || "nothing in particular";
+    return [p && (a.outside ? "stop outside " : "go to ") + G.spell(ship, run.g, p).what.replace(/, on the \w+ side of the hall$/, ""), a.do !== "none" && a.do + (a.item ? " with " + a.item : "") + (a.target ? " " + a.target : "") + (a.aim ? ", going for the " + a.aim : "") + (a.object ? ", using the " + a.object.replace(/^(an?|the|some) /i, "") : "") + (a.treat ? ", by " + a.treat : ""), a.made && `makes and keeps junk (${a.made}), ${a.proper && a.skill > 0 ? "standard" : a.proper ? "called standard, but not shown, so improvised" : "improvised"}`, a.what && a.what + (a.effect ? ` (to ${a.effect}, idea ${a.idea} of 3)` : ""), a.noise > 0 && (a.noise > 1 ? "loud" : "a soft noise"), a.safe && "staying clear of it", a.proof && "citing the " + a.proof + " paper", a.quiet && "quietly", a.face && "facing " + a.face, a.push && "forcing past", a.fast && "running", a.meters > 0 && a.meters + " m" + (a.go || !a.face ? "" : " " + a.face), a.order && "tells the Major to " + ({ hold: "hold fire", helmet: "seal the helmet" }[a.order] || "shoot"), a.bond && "bond " + a.bond, a.lead && "lead " + a.lead, a.plead && "argues a case to the Major", a.course && "changes the pod's destination", a.typed || a.skill || a.craft ? `typed as a ${a.typed + 2}${a.skill !== a.typed ? ", plays as a " + (a.skill + 2) : ""}${a.craft || a.from ? ` (${a.craft || "no skill named"}${a.had ? ", shown " + (a.had + 2) : ""}${a.from ? "; head start from " + a.from + ", shown " + (a.start + 2) + (a.why ? ": " + a.why.replace(/[.;\s]+$/, "") : "") : ""}${a.over && a.why ? "; carries over: " + a.why.replace(/[.;\s]+$/, "") : ""})` : ""}` : ""].filter(Boolean).join(", ") || "nothing in particular";
   }
 
   // Did the writer forget the mark? With only the Major here to talk, what's spoken is the Major's. A label or a
@@ -929,7 +983,7 @@ const Story = (() => {
     else if (pl >= 0) { const end = body.lastIndexOf("}"); plan = end > pl ? obj(body.slice(pl + 6, end + 1)) : null; story = plan ? body.slice(end + 1) : body.slice(pl + 6); }
     return { plan, story: story.replace(/@@[A-Z]+/g, "").trim(), record: r < 0 ? null : obj(s.slice(r + 8)) };
   }
-  const folded = (run, ship, prompt, planning) => ({ system: prompt.system + (planning && !prompt.system.includes(CODEX.outbreak) ? "\n\n" + CODEX.outbreak : "") + "\n\n" + FOLD, user: prompt.user + (planning ? "\n\n" + FOLD_PLAN + "\n\nWHAT YOU PLAN WITH\n" + planning.user : "") + "\n\n" + checkPrompt(run, ship, { out: "" }).user.split("\n\nTHE PASSAGE")[0].split("\n\n").slice(1).join("\n\n") });
+  const folded = (run, ship, prompt, planning) => ({ system: prompt.system + (planning && !prompt.system.includes(CODEX.outbreak) ? "\n\n" + CODEX.outbreak : "") + "\n\n" + FOLD + (arguing(run) && run.argue === run.g.turn ? "\n\n" + ARGUED : ""), user: prompt.user + (planning ? "\n\n" + FOLD_PLAN + "\n\nWHAT YOU PLAN WITH\n" + planning.user : "") + "\n\n" + checkPrompt(run, ship, { out: "" }).user.split("\n\nTHE PASSAGE")[0].split("\n\n").slice(1).join("\n\n") });
 
   // One turn. The run handed in is changed only once the model has read the move.
   //   io.read({ system, user })   -> the JSON as an object, or null to fall back on plain reading
@@ -977,7 +1031,7 @@ const Story = (() => {
     const res = { events: [], rolls: [], yours: "", idle: "" }, reads = [], hows = [], after = []; let ask = first, stopped = "";
     const close = g => new Set(G.visible(ship, g).filter(e => e.awake && G.touching(g, e)).map(e => e.id));
     for (let i = 0; i < steps.length; i++) {
-      ask = steps[i]; weigh(run, ask);
+      ask = steps[i]; weigh(run, ask); ask.judged = !!(io.fold || io.direct);   // with a writer in the run, the Major's answer is the writer's to judge
       if (raw && ask.object && !ask.seen && !real(run, ship, ask.object)) ask.ghost = true;   // nobody ever described one, so there isn't one
       if (raw && ask.made && !ask.ghost) { const lacks = ask.parts.find(x => !real(run, ship, x)); if (lacks) { ask.object = lacks; ask.ghost = true; } }   // and nothing gets made out of what isn't here
       const said = describe(run, ship, ask);
@@ -1006,6 +1060,7 @@ const Story = (() => {
     if (stopped && stopped !== "over" && after.length) res.events.push(`${stopped} You never get to the rest: ${after.join("; then ")}.`);
     if (over3 && !run.g.over) res.events.push("That was more than there was time for. The last of what you meant to do never happens.");
     const read = reads.join(" | then: ") + (after.length ? " | never reached: " + after.join("; ") : ""), t = { you: text, out: "", read, events: res.events, rolls: res.rolls };
+    if (canArgue(run.g) && (steps.some(a => a.argues) || (ARGUES.test(text) && (steps.some(a => a.do === "talk" || a.proof) || /\b(major|smith|alex\w*)\b|["\u201c]/i.test(text))))) run.argue = run.g.turn;
     run.near = G.areaHere(ship, run.g) || run.near;
     if (io.onView) await io.onView(view(run, ship), t);
     // Somewhere new? The writer decides what it is first. If that fails, the turn goes on without it.

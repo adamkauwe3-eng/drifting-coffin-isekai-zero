@@ -208,6 +208,11 @@ const START_AMMO = { easy: 5, normal: 3, hard: 2, nightmare: 0 };
 //   detachment    emotionally stable, picks the right target,        never steps in front of you, and delivers you at the end
 //                 saves ammunition, steady when it gets bad
 //   attachment    steps in front of you, and may let you go          gets hurt or killed doing it, and burns ammunition when you're down
+// Whether the Major lets the other survivors off, and whether she leaves the ship in one piece, is an argument the player
+// has to win from her. With a writer in the run it's hers to judge: the record of where she stands after each passage is
+// the only thing that counts (Story.settle). With no writer there's nobody to judge it, so the old count stands in.
+const lets = M => M.judged ? M.stand?.survivors === "yes" : M.bond >= ATTACHED && M.spare >= SPARE;
+const keeps = M => !!M && !!M.judged && M.stand?.ship === "yes";
 const FIRST_NAME = 60, ATTACHED = 80, SPARE = 4, RELIANT = 60, INDEPENDENT = 40, DETACHED = 40, CLOSE = 60;
 // =====================================================================================
 
@@ -288,7 +293,7 @@ const Game = (() => {
       pool: { ...ship.pool }, extra: [], finds: {}, shift: {}, moved: {}, halls: {}, set: { ["r" + ship.start]: 1 },
       cleared: false, trust: 0, choke: 0, cloak: 0, trap: null, sentry: null, vented: {}, lit: {}, peek: [], arrows: [],
       seen: {}, known: [ship.start], been: [ship.start], done: [], used: {}, groups, bodies: [], worm: null, eaten: [], yelled: -99, down: 0, sounds: [], trail: [], over: null, knows: {}, evac: null, into: into === "men" ? "men" : "women",
-      major: ship.major === null ? null : { first: into === "men" ? "Alexander" : "Alexandra", he: into === "men", room: ship.major, met: false, with: false, dead: false, turned: false, health: 3, armor: 3, rifle: 5, pistol: 5, magazines: 2, helmet: false, lead: 50, bond: 50, rose: -9, spare: 0, body: null },
+      major: ship.major === null ? null : { first: into === "men" ? "Alexander" : "Alexandra", he: into === "men", room: ship.major, met: false, with: false, dead: false, turned: false, health: 3, armor: 3, rifle: 5, pistol: 5, magazines: 2, helmet: false, lead: 50, bond: 50, rose: -9, spare: 0, stand: { survivors: "no", ship: "no" }, heard: [], body: null },
       // The ship says which of them carry it. Under the first rules it's half, rounded down. Nothing the player sees or hears gives it away.
       survivors: alive.map((r, i) => ({ id: "s" + (i + 1), name: names[i % names.length], room: r.id, with: false, met: false, hurt: false, dead: false, sick: r.p === null ? sick.includes(i) : !!r.p, tested: false })),
     };
@@ -453,7 +458,7 @@ const Game = (() => {
     const want = {
       go: String(ask.go || ""), do: String(ask.do || "none"), target: String(ask.target || ""), aim: String(ask.aim || ""), aims: ask.aims && typeof ask.aims === "object" ? ask.aims : {},
       skill: Math.max(ship.difficulty === "easy" ? 1 : -1, Math.min(3, Math.round(+ask.skill) || 0)), push: !!ask.push, quiet: !!ask.quiet, face: Object.hasOwn(SIDES, String(ask.face)) ? String(ask.face) : "",   // on Easy the character fills in what the player leaves out
-      item: Object.hasOwn(ITEM, String(ask.item)) ? String(ask.item) : "", order: String(ask.order || ""), course: !!ask.course, bond: small(ask.bond), lead: small(ask.lead), plead: Math.max(0, small(ask.plead)),
+      item: Object.hasOwn(ITEM, String(ask.item)) ? String(ask.item) : "", order: String(ask.order || ""), course: !!ask.course, bond: small(ask.bond), lead: small(ask.lead), plead: Math.max(0, small(ask.plead)), judged: !!ask.judged,
       kit: Object.hasOwn(KIT, String(ask.item)) ? String(ask.item) : "", mag: ask.item === "magazine", treat: String(ask.treat || ""), what: phrase(typeof ask.what === "string" ? ask.what : "", 240).replace(/^(you|i) /i, "").replace(/[.!]+$/, ""), effect: String(ask.effect || ""), idea: Math.max(0, Math.min(3, Math.round(+ask.idea) || 0)), gone: !!ask.gone, noise: Math.max(0, Math.min(2, Math.round(+ask.noise) || 0)), made: words(ask.made, 48).replace(/[()\[\]]/g, "").trim(), proper: !!ask.proper, parts: (Array.isArray(ask.parts) ? ask.parts : []).slice(0, 5).map(o => words(o, 60).toLowerCase()).filter(Boolean), object: words(ask.object, 64).toLowerCase().replace(/[^\p{L}\p{N}' -]/gu, "").replace(/^(an?|the|some) /, "").trim(), big: !!ask.big, ghost: !!ask.ghost, fast: !!ask.fast, meters: Math.max(0, Math.min(300, +ask.meters || 0)), safe: !!ask.safe, cond: !!ask.cond || /\b(only if|unless|identify (it |them )?first|if (it|they|that)( is|'s| are|'re)?( not|n't)? )/i.test(String(ask.what || "")), outside: !!ask.outside, listen: !!ask.listen, peek: !!ask.peek, proof: Object.hasOwn(PAPER, String(ask.proof)) ? String(ask.proof) : "",
     };
     if (g.choke >= g.turn) want.skill = Math.max(-1, want.skill - 1);   // CS gas, and no mask
@@ -1121,6 +1126,7 @@ const Game = (() => {
 
     // ---------- the Major ----------
     const M = g.major, w = M && they(M);
+    if (M && want.judged) M.judged = true;   // a writer is judging her this run, so nothing is counted for her
     function mood() {                    // slow to warm, quick to cool
       if (!present(g) || M.turned) return;
       let b = want.bond > 0 ? (g.turn - M.rose >= 2 ? want.bond * 2 : 0) : want.bond * 3;
@@ -1128,7 +1134,7 @@ const Game = (() => {
       if (want.skill > 0 && M.with) g.trust++;
       if (!g.cleared && g.trust >= TRUST && carried(g).some(id => ITEM[id].locked || ITEM[id].mil)) { g.cleared = true; say("The Major has seen enough of how you work. The military weapons are cleared for you: the lockouts go off, and so do the safety tags on their rounds."); }
       if (want.skill >= 2 && M.bond < FIRST_NAME) b++;   // competence earns respect, and no more than that
-      M.bond = Math.max(0, Math.min(100, M.bond + b)); M.lead = Math.max(0, Math.min(100, M.lead + want.lead * 2)); { const cite = want.plead && want.proof && g.papers.includes(want.proof) && !g.cited.includes(want.proof); if (cite) g.cited.push(want.proof); M.spare += want.plead + (cite ? 1 : 0); }
+      M.bond = Math.max(0, Math.min(100, M.bond + b)); M.lead = Math.max(0, Math.min(100, M.lead + want.lead * 2)); { const cite = want.plead && want.proof && g.papers.includes(want.proof) && !g.cited.includes(want.proof); if (cite) g.cited.push(want.proof); if (!M.judged) M.spare += want.plead + (cite ? 1 : 0); }
     }
     function hitMajor(why, past = 0, cause = "slash") {   // armor takes three hits, then it's the same four states as anyone
       if (!past && M.armor) { M.armor--; return say(`${why} ${cap(w.their)} armor takes it${M.armor ? "" : ", and it won't take another"}.`); }
@@ -2281,26 +2287,27 @@ const Game = (() => {
           const won2 = M && M.bond >= ATTACHED && M.lead <= RELIANT;
           if (pod && want.do === "send") {   // putting other people off the ship, and staying
             const go = someone()?.with ? [someone()] : gone.slice(0, 4); if (!go.length) return say("There's nobody with you to send.");
-            if (M?.with && !M.turned && !(won2 && M.spare >= SPARE)) return say("The Major won't clear the hatch, and the lifepod can't launch like that.");
+            if (M?.with && !M.turned && !(M.judged ? lets(M) : won2 && lets(M))) return say("The Major won't clear the hatch, and the lifepod can't launch like that.");
             ticks = Math.max(ticks, 1); g.pods--; go.forEach(s => Object.assign(s, { with: false, room: null, dead: true, saved: true }));   // dead only means out of play
             say(`You strap ${list(go.map(s => s.name))} into the lifepod and launch it. It clears the ship.`); break;
           }
           const after = () => { if (sick.length) say(`${list(sick)} ${sick.length === 1 ? "is" : "are"} infected, and off the ship.`); };
           if (pod) {
             if (out.length + (M?.with ? 2 : 1) > 4) return say("The lifepod holds four, and there are more of you than that.");
-            if (M?.with && !M.turned && !(won2 && (!out.length || M.spare >= SPARE))) return say("The Major won't clear the hatch, and the lifepod can't launch like that.");
+            if (M?.with && !M.turned && !(won2 && (!out.length || lets(M)))) return say("The Major won't clear the hatch, and the lifepod can't launch like that.");
             const us = [...(M?.with ? ["the Major"] : []), ...out, ...dog];
-            g.over = "out"; say(`You launch the lifepod${us.length ? " with " + list(us) : ", alone"}. A long way behind you the ship blows apart, with everyone who was still aboard. Nobody set a destination on the pod, and nobody will be waiting where you come down.`); after(); break;
+            const kept = M?.with && keeps(M); if (kept) g.spared = true;
+            g.over = "out"; say(`You launch the lifepod${us.length ? " with " + list(us) : ", alone"}. ${kept ? "The Major never touches the unit on " + w.their + " wrist. A long way behind you the ship is still there, dark, with everyone who was still aboard." : "A long way behind you the ship blows apart, with everyone who was still aboard."} Nobody set a destination on the pod, and nobody will be waiting where you come down.`); after(); break;
           }
           if (!M) { g.over = "out"; say(`You get off the ship${out.length ? " with " + list(out) : " alone"}.`); after(); break; }
           if (!cleared(g)) return say("The launch takes the Major's authorization, and you don't have it.");
           // Who gets off, and where to, comes from how things stand by now. A speech at the hatch can't
           // stand in for it. The game never warns the player where they're heading.
           const us = [...(M.with ? ["the Major"] : []), ...out, ...dog], own = M.with ? M.bond >= ATTACHED && M.lead <= RELIANT : want.course;
-          if (M.with && out.length && !(M.bond >= ATTACHED && M.spare >= SPARE)) return say(`The Major won't launch with ${list(out)} aboard. The pod needs ${w.their} authorization, and ${w.they} isn't giving it for that.`);
+          if (M.with && out.length && !lets(M)) return say(`The Major won't launch with ${list(out)} aboard. The pod needs ${w.their} authorization, and ${w.they} isn't giving it for that.`);
           if (M.with && want.course && !own) return say(`The pod won't take a new destination without the Major's authorization, and ${w.they} isn't giving it for that.`);
           g.over = own ? "out" : "custody";
-          say(`You get off the ship${us.length ? " with " + list(us) : " alone"}. ${M.with ? `The Major keys something on ${w.their} wrist as the pod clears. ` : ""}Behind you the ship blows apart, with everyone who was still aboard.`);
+          say(`You get off the ship${us.length ? " with " + list(us) : " alone"}. ${M.with && keeps(M) ? `The Major's hand stays off ${w.their} wrist as the pod clears. Behind you the ship is still there, dark, with everyone who was still aboard.` : `${M.with ? `The Major keys something on ${w.their} wrist as the pod clears. ` : ""}Behind you the ship blows apart, with everyone who was still aboard.`}`); if (M.with && keeps(M)) g.spared = true;
           say(!own ? `The pod keeps to the destination it already had. A military ship is waiting there. You're taken into custody, and nobody ${out.length ? "but " + list(out) + " " : ""}will ever say what happened to you.`
             : M.with ? `The pod isn't going where it was set to go. The Major has changed it, and nobody will be waiting for you.` : "You've cleared the destination that was set and put in your own. Nobody will be waiting for you.");
           after();
