@@ -96,7 +96,7 @@ const ITEM = {
   baton: { name: "stun baton", slot: "small", blade: 1, shock: 1, note: "quiet, staggers one ordinary enemy at arm's length, does nothing through plating" },
   gas: { name: "CS gas", slot: "small", rounds: 2, throw: 1, note: "seizes eyes and throats and breaks a scream. Works on anyone without a mask, the player included" },
   flash: { name: "flash charges", slot: "small", rounds: 2, throw: 1, note: "blind anything with eyes for a moment. Lickers feel the bang" },
-  milrifle: { name: "military rifle", slot: "long", mod: [1, 2, 1], gun: 1, mag: 1, steps: 2, note: "automatic, and it eats ammunition" },
+  milrifle: { name: "military rifle", slot: "long", mod: [1, 2, 1], gun: 1, mag: 1, note: "automatic, and accurate at every range" },
   support: { name: "support gun", slot: "long", mod: [-1, 2, 1], more: 2, gun: 1, rounds: 10, brace: 1, pins: 1, note: "automatic fire that pins a horde. It has to be braced, and it can't be reloaded" },
   antiarmor: { name: "anti-armor launcher", slot: "long", gun: 1, rounds: 1, pierce: 18, locked: 1, note: "one shot, goes through plating and whatever is behind it" },
   plasma: { name: "plasma rifle", slot: "long", mod: [0, 1, 1], gun: 1, rounds: 3, cool: 2, burn: 1, locked: 1, note: "burns through plating. Three shots, then it has to cool. Every miss damages the ship" },
