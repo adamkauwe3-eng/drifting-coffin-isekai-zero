@@ -79,7 +79,7 @@ const FORCE = {
 //   mod     what it adds to the grade: at arm's length, up to 12 m, past 12 m. Never more than 2 either way in the end
 //   more    extra harm against a crowd    note  what the models are told about it
 const ITEM = {
-  pistol: { name: "pistol", slot: "pistol", mod: [0, 0, -1], gun: 1, mag: 1, note: "their own, works one-handed" },
+  pistol: { name: "pistol", slot: "pistol", mod: [0, 0, -1], gun: 1, mag: 1, note: "their own, works one-handed. A black-market make, a souvenir of a pirate attack that they kept off the books. It has no lockout, so nobody can switch it off. It still fires only safe rounds: even pirates leave the tag on, because one badly placed round through a hull kills everybody aboard. Mention where it came from in passing at most, and never explain it" },
   heavy: { name: "heavy pistol", slot: "pistol", mod: [1, 1, -1], gun: 1, mag: 1, kick: 1, note: "hits hard, and the second shot is slow unless they control the kick" },
   rivet: { name: "rivet gun", slot: "pistol", mod: [1, 1, 1], gun: 1, rounds: 6, pin: 6, reach: 1, note: "drives a steel rivet through whatever it's pressed against, useless past arm's length" },
   patrol: { name: "patrol rifle", slot: "long", mod: [-1, 1, 1], gun: 1, mag: 1, note: "accurate a long way out, awkward up close" },
