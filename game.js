@@ -192,8 +192,8 @@ const COUNTED = /\b(guns?|rifles?|pistols?|shotguns?|launchers?|grenades?|explos
 // civilian setting, and it's why no bullet holes the ship or gets through armor. The military can switch a round's tag off, and
 // then it goes through, at a grade lower. The Major decides who gets that: she unlocks the military guns for someone she has
 // seen work, and locks them again if she turns on them. Turned, she also switches off the crew's own firearms, the ones that
-// take magazines. The Chief's own pistol is off the books and has no lockout, so it keeps working. All of it ends if she dies.
-const hostile = g => !!g.major && !g.major.dead && !!g.major.turned;
+// take magazines. The Chief's own pistol is off the books and has no lockout, so it keeps working. None of it comes back if she dies.
+const hostile = g => !!g.major && !!g.major.turned;   // once she has turned, it stays done. Her dying switches nothing back on.
 const lockedOut = (g, id) => !!(ITEM[id].locked && !g.cleared) || (!!(ITEM[id].locked || ITEM[id].mil) && hostile(g));
 const shutOff = (g, id) => hostile(g) && !!ITEM[id].gun && !!ITEM[id].mag && !ITEM[id].mil && id !== "pistol";
 const tagOff = (g, id) => !!ITEM[id].mil && !!g.cleared && !hostile(g);

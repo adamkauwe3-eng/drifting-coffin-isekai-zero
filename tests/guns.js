@@ -30,10 +30,12 @@ for (const kind of ["tank", "goliath"]) {
   const b = shoot(c, 2, "pistol"); ok("the Chief's own pistol still does", /You fire/.test(b) && c.g.load.pistol === 4, b);
   const v = G.view(c.ship, c.g).gear; ok("the page marks the dead gun as locked, and not the pistol", v.find(o => /carbine/.test(o.name))?.locked === true && v.find(o => o.name === "pistol")?.locked === false, v);
   ok("the models are told it's switched off", /carbine \[carbine\][^;]*Switched off by the Major/.test(G.brief(c.ship, c.g)));
-  c.g.major.dead = true; c.g.health = 3; const d = shoot(c); ok("with the Major dead, the carbine works again", /You fire/.test(d), d); }
+  c.g.major.dead = true; c.g.health = 3; const d = shoot(c); ok("with the Major dead, the carbine stays dead", /dead in your hands/.test(d) && c.g.load.carbine === 5, d);
+  const e = shoot(c, 2, "pistol"); ok("and the pistol still works", /You fire/.test(e), e); }
 { const c = scene(); major(c); arm(c, "milrifle"); c.g.cleared = true;
   const say = go(c, { do: "attack", target: "m1", skill: 2 }); ok("a cleared military rifle locks when she turns", /military rifle locks/.test(say), say);
-  c.g.health = 3; foe(c, "licker"); const a = shoot(c); ok("and it won't fire", /The Major has locked it/.test(a) && hp(c) === 60, a); }
+  c.g.health = 3; foe(c, "licker"); const a = shoot(c); ok("and it won't fire", /The Major has locked it/.test(a) && hp(c) === 60, a);
+  c.g.major.dead = true; c.g.health = 3; const b = shoot(c); ok("or after she's dead", /won't fire/.test(b) && hp(c) === 60, b); }
 { const c = scene(); major(c); arm(c, "plasma", 3); c.g.cleared = true; go(c, { do: "attack", target: "m1", skill: 2 }); c.g.health = 3; foe(c, "licker"); const a = shoot(c); ok("the heavy locked weapons lock again too", /The Major has locked it/.test(a) && hp(c) === 60, a); }
 // bows, rivet guns and launchers aren't firearms
 { const c = scene(); major(c); arm(c, "bow", 6); go(c, { do: "attack", target: "m1", skill: 2 }); c.g.health = 3; foe(c, "licker"); const a = shoot(c); ok("a bow is not a firearm, and keeps working", !/dead in your hands/.test(a) && c.g.load.bow === 5, a); }
