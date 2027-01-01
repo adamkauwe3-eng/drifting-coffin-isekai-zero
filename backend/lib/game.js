@@ -1157,7 +1157,7 @@ const Game = (() => {
       const seen = visible(ship, g).filter(e => clear(ship, g, e)), blast = seen.some(e => e.kind === "boomer");
       if (want.order === "helmet") { M.keep = g.turn + 10; if (!M.helmet) { M.helmet = true; say(`The Major puts ${w.their} helmet on and seals it.`); } }
       if (blast && !M.helmet) { M.helmet = true; say(`The Major puts ${w.their} helmet on, seals it${g.survivors.some(s => s.with) ? " and shouts at the others to get back" : ""}.`); }
-      else if (!blast && M.helmet && !(M.keep >= g.turn) && !rotAt(ship, g)?.worms && !airless(ship, ship.tiles[K(g.x, g.y)])) M.helmet = false;
+      else if (!blast && M.helmet && !(M.keep >= g.turn) && !rotAt(ship, g)?.worms && !airless(ship, ship.tiles[K(g.x, g.y)])) { M.helmet = false; say(`The Major unseals ${w.their} helmet and takes it off.`); }
       const bad = g.health === 1 || M.health < 3 || seen.filter(e => e.awake && touching(g, e)).length > 1, steady = bad && M.bond <= DETACHED, frantic = g.health === 1 && M.bond >= CLOSE;
       const willful = want.order === "hold" && M.lead < INDEPENDENT && seen.some(e => e.awake && touching(g, e));
       if (want.order === "hold" && !willful) return;
@@ -2581,7 +2581,7 @@ const Game = (() => {
       ...(g.fire && r && g.fire.room === r.id ? ["This room is on fire, and the air is going."] : []),
       ...(petHere(g) ? [`The dog [d1]: ${g.dog.with ? "with the player" : "here"}${g.dog.hurt ? ", hurt: " + sign(g.dog.wound) : ""}${g.dog.hush ? ", keeping quiet" : ""}. It has no name. Everybody just calls it "dog".`] : []),
       ...(cartHere(g) ? [`The cargo hauler [h1]: ${g.hauler.with ? "rolling along with the player, slow and noisy" : g.hauler.block ? "standing in the doorway" : "parked here"}, carrying ${g.hauler.cargo.map(([id, , n]) => `${n || ITEM[id].name} [${id}]`).join(", ") || "nothing"}.`] : []),
-      ...(g.eaten.length ? [`What the player can do now: ${g.eaten.map(k => KIND[k].boss).join(", ")}.`] : []),
+      ...(g.eaten.length ? [`Worms out of the big ones that the player has eaten tonight: ${g.eaten.length}. What that lets the player do now: ${g.eaten.map(k => KIND[k].boss).join(", ")}.`] : ["Worms out of the big ones that the player has eaten tonight: none."]),
       ...((p => p ? [`The rot is in here: ${ROT[p.growth].name}${p.spikes ? ", with spikes" : ""}${p.worms ? ", and worms that want nothing with the player" : ""}. Running, dodging and shoving are harder in it.${r && g.rotten[r.id] === 1 && !g.done.includes(r.id) ? " It has grown over something the player has seen in here. Working that loose is search." : ""}`] : [])(rotAt(ship, g))),
       ...((l => l.length ? [`${l.every(o => o.door) ? "Doors the player has shut and fastened" : "Barricades the player has built"}: ${l.map(o => `${o.door ? "this door, only shut and fastened" : o.room !== null ? "across this door" : away(g, o) ? away(g, o) * METRES + " m " + bearing(g, o.x, o.y) : "right here"}, ${o.up > 2 ? "solid" : "about to give"}`).join(" | ")}.`] : [])(g.walls.filter(o => o.room !== null ? o.room === g.room : g.room === null && away(g, o) <= 6))),
       ...(g.grip ? ["The Grabber has hold of the player, by the arms. They can't go anywhere until it lets go. Struggling loose is dodge. Hitting or shooting it works too."] : []),
