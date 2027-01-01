@@ -76,6 +76,7 @@ const FORCE = {
 //   mag     takes magazines and has the six states    rounds  a fixed number, and no reloading
 //   mod     what it adds to the grade: at arm's length, up to 12 m, past 12 m. Never more than 2 either way in the end
 //   more    extra harm against a crowd    note  what the models are told about it
+//   mil     a military gun that fires bullets. Its rounds can have their safety tags switched off, and then they go through plating
 const ITEM = {
   pistol: { name: "pistol", slot: "pistol", mod: [0, 0, -1], gun: 1, mag: 1, note: "their own, works one-handed. A black-market make, a souvenir of a pirate attack that they kept off the books. It has no lockout, so nobody can switch it off. It still fires only safe rounds: even pirates leave the tag on, because one badly placed round through a hull kills everybody aboard. Mention where it came from in passing at most, and never explain it" },
   heavy: { name: "heavy pistol", slot: "pistol", mod: [1, 1, -1], gun: 1, mag: 1, kick: 1, note: "hits hard, and the second shot is slow unless they control the kick" },
@@ -94,8 +95,8 @@ const ITEM = {
   baton: { name: "stun baton", slot: "small", blade: 1, shock: 1, note: "quiet, staggers one ordinary enemy at arm's length, does nothing through plating" },
   gas: { name: "CS gas", slot: "small", rounds: 2, throw: 1, note: "seizes eyes and throats and breaks a scream. Works on anyone without a mask, the player included" },
   flash: { name: "flash charges", slot: "small", rounds: 2, throw: 1, note: "blind anything with eyes for a moment. Lickers feel the bang" },
-  milrifle: { name: "military rifle", slot: "long", mod: [1, 2, 1], gun: 1, mag: 1, note: "automatic, and accurate at every range" },
-  support: { name: "support gun", slot: "long", mod: [-1, 2, 1], more: 2, gun: 1, rounds: 10, brace: 1, pins: 1, note: "automatic fire that pins a horde. It has to be braced, and it can't be reloaded" },
+  milrifle: { name: "military rifle", slot: "long", mod: [1, 2, 1], gun: 1, mag: 1, mil: 1, note: "automatic, and accurate at every range" },
+  support: { name: "support gun", slot: "long", mod: [-1, 2, 1], more: 2, gun: 1, rounds: 10, brace: 1, pins: 1, mil: 1, note: "automatic fire that pins a horde. It has to be braced, and it can't be reloaded" },
   antiarmor: { name: "anti-armor launcher", slot: "long", gun: 1, rounds: 1, pierce: 18, locked: 1, note: "one shot, goes through plating and whatever is behind it" },
   plasma: { name: "plasma rifle", slot: "long", mod: [0, 1, 1], gun: 1, rounds: 3, cool: 2, burn: 1, locked: 1, note: "burns through plating. Three shots, then it has to cool. Every miss damages the ship" },
   decomp: { name: "decompression launcher", slot: "long", gun: 1, rounds: 2, vent: 1, locked: 1, note: "blows a hole in an outer wall. Everything loose goes out through it, and the air with it" },
@@ -187,6 +188,15 @@ const LOOSE = {
 // Any ordinary thing can be picked up and used. These are the only ones that can't be there just because the player says so:
 // the ones the game keeps count of. It only looks at what the thing is, so a playing card and a suit jacket are fine.
 const COUNTED = /\b(guns?|rifles?|pistols?|shotguns?|launchers?|grenades?|explosives?|bombs?|molotovs?|flamethrowers?|claymores?|key ?cards?|access cards?|ammo|ammunition|bullets?|med ?kits?|trauma kits?|first aid kits?|stimulants?|syringes?|body armou?r|gas masks?|space ?suits?|(space )?walk suits?|swords?|halligans?|flame ?projectors?|schematics|blueprints?|(deck|ship) plans|(work|exo|loader|lifting|power(ed)?) ?frames?|exo ?(skeleton|suit)s?|power(ed)? (armou?r|suits?)|(implant|combat|neural|skill|data|brain) chips?|implants?|charges?|drones?|cloaks?|(riot|ballistic) shields?|(military|security|riot) (armou?r|vests?)|sealed helmets?|motion sensors?|sealant( foam)?|powered braces?|(light|glow) ?sticks?|(stun )?batons?|tasers?|(compound )?bows?|crossbows?|sledge ?hammers?|carbines?|(cs|tear) gas|gas (canisters?|grenades?)|(cargo |loader |hauler )?robots?|haulers?)$/i;
+// Every round aboard carries a safety tag: it expands before it can go through a wall, a door, plating or the hull. That's the
+// civilian setting, and it's why no bullet holes the ship or gets through armor. The military can switch a round's tag off, and
+// then it goes through, at a grade lower. The Major decides who gets that: she unlocks the military guns for someone she has
+// seen work, and locks them again if she turns on them. Turned, she also switches off the crew's own firearms, the ones that
+// take magazines. The Chief's own pistol is off the books and has no lockout, so it keeps working. All of it ends if she dies.
+const hostile = g => !!g.major && !g.major.dead && !!g.major.turned;
+const lockedOut = (g, id) => !!(ITEM[id].locked && !g.cleared) || (!!(ITEM[id].locked || ITEM[id].mil) && hostile(g));
+const shutOff = (g, id) => hostile(g) && !!ITEM[id].gun && !!ITEM[id].mag && !ITEM[id].mil && id !== "pistol";
+const tagOff = (g, id) => !!ITEM[id].mil && !!g.cleared && !hostile(g);
 const TRUST = 5;            // turns of sound technique the Major has to see before clearing the player on military weapons
 const HELD = ["long", "pistol", "shield", "body", "head"];
 const START_AMMO = { easy: 5, normal: 3, hard: 2, nightmare: 0 };
@@ -731,6 +741,8 @@ const Game = (() => {
       const mod = Math.max(-2, Math.min(2, worth + (gun ? 0 : strong))), harm2 = s < 0 ? 0 : Math.max(0, (s === 0 ? 1 : s + 2) + mod), hit = { ease: W.loud && !gun && !W.press ? 1 : 0 };
       if (!gun) swung = true;             // close enough to swing is close enough to be hit back
       const arm = gun ? "Your shot" : "Your swing";
+      // A military gun with its rounds' tags off goes through plating, at a grade lower. Nothing else that fires bullets does.
+      const through = gun && id && tagOff(g, id) && s - 1 >= 0 ? Math.max(0, (s - 1 === 0 ? 1 : s + 1) + mod) : 0;
       if (W.reach && !near) return say(`The ${W.name} has to be pressed right against something.`);
       if (W.once && want.skill < 2 && !["horde", "legion", "licker", "screamer", "boomer", "grabber"].includes(e.kind)) return say(`The ${W.name} does nothing to ${the(e)}.`);
       if (W.fire) return torch(e, s, harm2);
@@ -788,6 +800,7 @@ const Game = (() => {
         case "tank": {                   // plating is its own rule: the right spot, or nothing
           if (W.burn && s >= 0) return wound(e, harm2, "It burns straight into the growth on the front of the Tank and keeps burning.", true, hit);
           const ok = (want.aim === "legs" && e.twist !== 2) || (["back", "spine"].includes(want.aim) && e.twist !== 3) || (want.skill >= 2 || W.sharp) && ["legs", "back", "spine"].includes(want.aim);
+          if ((want.skill < 1 || !ok) && through) return wound(e, through, "The round goes into the growth on the front of the Tank and keeps going. With the tag off it doesn't stop at the surface.", false, hit);
           if (want.skill < 1 || !ok) return say(want.aim && want.aim !== "throat" && want.skill > 0 ? "The Tank has that covered this time." : "You hit the front of the Tank. It's solid growth, and it doesn't feel it.");
           return cut2(`You get the Tank ${want.aim === "legs" ? "in the legs" : "from behind"}.`);
         }
@@ -798,6 +811,7 @@ const Game = (() => {
           if (want.skill > 0 && want.aim === "joint" && open) return cut2("You get into the open joint before the plating closes.");
           if (W.pry && want.skill > 0 && (open || e.stun >= g.turn)) { e.brittle = true; return say("You get the fork of the halligan under a plate and lever it off. There's nothing over what's underneath."); }
           if (W.crack && want.skill > 0) { e.dents = (e.dents || 0) + 1; if (e.dents >= 3) e.brittle = true; return say(e.brittle ? "Same spot, third time. The plating cracks right across." : "You hit the plating square. It rings, and there's a mark."); }
+          if (through) return wound(e, through, "The round punches through the Goliath's plating. With the tag off it doesn't stop at the surface.", false, hit);
           return say(want.aim === "joint" ? "The joint is shut behind its plating. You can't get anything in there." : `You ${gun ? "shoot" : "hit"} the Goliath and the plating takes it.`);
         }
         case "worms":
@@ -845,7 +859,7 @@ const Game = (() => {
 
     // ---------- what the player carries ----------
     const usable = id => !(ITEM[id].slot === "long" && (g.shield || oneArm() || framed()));
-    const ready = id => ITEM[id].gun && g.load[id] > 0 && !(g.ready[id] > g.turn) && usable(id) && !(ITEM[id].locked && !g.cleared);
+    const ready = id => ITEM[id].gun && g.load[id] > 0 && !(g.ready[id] > g.turn) && usable(id) && !lockedOut(g, id) && !shutOff(g, id);
     function pick(kind, e) {             // what they mean when they don't say
       if (want.item && carried(g).includes(want.item) && ITEM[want.item][kind]) return want.item;
       if (kind === "blade") return [g.long, "knife", "shard"].find(id => id && ITEM[id].blade && has2(id) && usable(id)) || "";
@@ -856,7 +870,8 @@ const Game = (() => {
     function spend(id) {                 // false means it didn't fire
       const W = ITEM[id];
       if (!usable(id)) return say(cant(id)), false;
-      if (W.locked && !g.cleared) return say(`The ${W.name} won't fire. ${M?.with && !M.turned ? "The Major hasn't cleared you on it." : "It wants a military clearance, and you don't have one."}`), false;
+      if (shutOff(g, id)) return say(`The ${W.name} is dead in your hands. The Major has switched it off.`), false;
+      if (lockedOut(g, id)) return say(`The ${W.name} won't fire. ${hostile(g) ? "The Major has locked it." : M?.with && !M.turned ? "The Major hasn't cleared you on it." : "It wants a military clearance, and you don't have one."}`), false;
       if (g.ready[id] > g.turn) return say(W.bolt ? "You're still working the bolt." : W.cool ? `The ${W.name} is still too hot to fire.` : `The ${W.name} is still coming back down from the last shot.`), false;
       if (!g.load[id]) return say(W.cool ? `The ${W.name} is still too hot to fire.` : `The ${W.name} is empty.`), false;
       if (!W.arrow) clatter(2);
@@ -1111,7 +1126,7 @@ const Game = (() => {
       let b = want.bond > 0 ? (g.turn - M.rose >= 2 ? want.bond * 2 : 0) : want.bond * 3;
       if (b > 0) M.rose = g.turn; else if (b < 0) M.fell = g.turn;
       if (want.skill > 0 && M.with) g.trust++;
-      if (!g.cleared && g.trust >= TRUST && carried(g).some(id => ITEM[id].locked)) { g.cleared = true; say("The Major has seen enough of how you work. The military weapons are cleared for you, and the lockouts go off."); }
+      if (!g.cleared && g.trust >= TRUST && carried(g).some(id => ITEM[id].locked || ITEM[id].mil)) { g.cleared = true; say("The Major has seen enough of how you work. The military weapons are cleared for you: the lockouts go off, and so do the safety tags on their rounds."); }
       if (want.skill >= 2 && M.bond < FIRST_NAME) b++;   // competence earns respect, and no more than that
       M.bond = Math.max(0, Math.min(100, M.bond + b)); M.lead = Math.max(0, Math.min(100, M.lead + want.lead * 2)); { const cite = want.plead && want.proof && g.papers.includes(want.proof) && !g.cited.includes(want.proof); if (cite) g.cited.push(want.proof); M.spare += want.plead + (cite ? 1 : 0); }
     }
@@ -1168,7 +1183,8 @@ const Game = (() => {
       const left = rifle ? M.rifle : M.pistol; if (left < 3 && !(frantic && rifle)) say(`The Major fires. The ${rifle ? "rifle" : "pistol"} is at ${AMMO[left]}.`);
       if (mob(e)) { const k = hew(e, 2 * ((rifle ? 2 : 1) + (sharp || (frantic && rifle) ? 1 : 0))); return say(k ? `The Major drops ${k} of them.` : `The Major hits ${e.n > 1 ? "one of them" : the(e)}, and it's still up.`); }
       if (e.kind === "boomer") return say(`The Major shoots the Boomer and it goes up${burst(e)}.`);
-      if (e.kind === "goliath" || e.kind === "worms") return say(`The Major fires into ${the(e)} and it doesn't slow down.`);
+      if (e.kind === "worms") return say(`The Major fires into ${the(e)} and it doesn't slow down.`);
+      if (e.kind === "goliath") return wound(e, Math.max(1, 2 * (1 + sharp) - 1), "The Major puts a round through the Goliath's plating.", false, { ease: 0 });   // tags off: through armor, at a grade lower
       // A Tank close enough to touch: up its back, muzzle into the neck. Somebody detached shoots its legs from where they stand.
       if (e.kind === "tank" && touching(g, e) && (told || M.bond > DETACHED) && !(M.health < 2)) {
         wound(e, 5, `The Major goes up the Tank's back, gets the muzzle in under the growth at its neck and fires down into it.`, false, { ease: 1 });
@@ -1182,6 +1198,10 @@ const Game = (() => {
       if (gun) { const id = pick("gun"); if (!id) return say("You don't have a gun."); if (!spend(id)) return; }
       const sudden = !M.turned;
       Object.assign(M, { turned: true, with: true, bond: 0, lead: 0 });
+      if (sudden) {                       // she doesn't leave working guns in the hands of somebody who just went for her
+        const dead = carried(g).filter(x => shutOff(g, x)), shut = carried(g).filter(x => ITEM[x].gun && lockedOut(g, x)); g.cleared = false;
+        if (dead.length || shut.length) say(`The Major's hand goes to ${w.their} wrist. ${[dead.length && `The ${list(dead.map(x => called(g, x)))} ${dead.length > 1 ? "go" : "goes"} dead`, shut.length && `the ${list(shut.map(x => called(g, x)))} ${shut.length > 1 ? "lock" : "locks"}`].filter(Boolean).join(", and ")}.`.replace(". the ", ". The "));
+      }
       if (want.skill < (sudden ? 0 : 1)) return say(`You ${gun ? "shoot at" : "go for"} the Major and miss.`);
       hitMajor(`You ${gun ? "shoot" : "hit"} the Major.`, sudden ? (want.skill >= 2 ? 2 : 1) : 0, gun ? "shot" : "slash");   // the first one gets past the armor
     }
@@ -2543,7 +2563,7 @@ const Game = (() => {
       `Facing: ${(f => `${f.ahead}. Behind them is ${f.behind}, left is ${f.left}, right is ${f.right}`)(facing(g))}.`,
       `Place: ${place.replace(/\.$/, "")}.`,
       ...stand(ship, g),
-      `Player: ${HEALTH[g.health]}${g.wounds.length ? ", with " + list(g.wounds.map(sign).reverse()) : ""}${g.health === 1 ? g.held ? `. The worst of it is held by a dressing, not mended, and that only buys time${g.bleed >= 9 ? ". The dressing is failing and they're fading" : g.bleed >= 5 ? ". The dressing is soaked through and they're cold and slow" : ""}` : `. Nothing is holding the worst of it, and they're ${g.bleed >= 9 ? "fading" : g.bleed >= 5 ? "cold and slow" : "losing blood"}` : ""}${g.stim >= g.turn && g.wounds.length ? ". A stimulant is covering it for now" : ""}. Carrying: ${["flashlight", ...carried(g).map(id => `${called(g, id)} [${id}]${loaded(g, id) ? ", " + loaded(g, id) : ""} (${ITEM[id].note}${ITEM[id].locked && !g.cleared ? ". Locked until the Major clears them" : ""})`), g.magazines && count(g.magazines, "magazine", "magazines"), g.tests && "infection test, " + count(g.tests, "use", "uses") + " left", ...Object.keys(KIT).filter(k => g.meds[k]).map(k => `${count(g.meds[k], KIT[k].name, KIT[k].name + "s")} [${k}] (${KIT[k].note})`), ...g.keys].filter(Boolean).join("; ")}.`,
+      `Player: ${HEALTH[g.health]}${g.wounds.length ? ", with " + list(g.wounds.map(sign).reverse()) : ""}${g.health === 1 ? g.held ? `. The worst of it is held by a dressing, not mended, and that only buys time${g.bleed >= 9 ? ". The dressing is failing and they're fading" : g.bleed >= 5 ? ". The dressing is soaked through and they're cold and slow" : ""}` : `. Nothing is holding the worst of it, and they're ${g.bleed >= 9 ? "fading" : g.bleed >= 5 ? "cold and slow" : "losing blood"}` : ""}${g.stim >= g.turn && g.wounds.length ? ". A stimulant is covering it for now" : ""}. Carrying: ${["flashlight", ...carried(g).map(id => `${called(g, id)} [${id}]${loaded(g, id) ? ", " + loaded(g, id) : ""} (${ITEM[id].note}${shutOff(g, id) ? ". Switched off by the Major, and it won't fire" : lockedOut(g, id) ? hostile(g) ? ". Locked by the Major, and it won't fire" : ". Locked until the Major clears them" : tagOff(g, id) ? ". Cleared by the Major: its rounds have their tags off and go through plating, at a grade lower" : ITEM[id].mil ? ". Fires safe rounds, like any gun, until the Major clears them on it" : ""})`), g.magazines && count(g.magazines, "magazine", "magazines"), g.tests && "infection test, " + count(g.tests, "use", "uses") + " left", ...Object.keys(KIT).filter(k => g.meds[k]).map(k => `${count(g.meds[k], KIT[k].name, KIT[k].name + "s")} [${k}] (${KIT[k].note})`), ...g.keys].filter(Boolean).join("; ")}.`,
       ...(g.papers.length ? [`Papers the player has read: ${g.papers.map(k => `${PAPER[k].name} [${k}]`).join(", ")}.`] : []),
       ...(LOOSE[areaHere(ship, g)] ? [`Loose things around here, such as: ${LOOSE[areaHere(ship, g)]}.`] : []),
       ...(g.stuff.length ? [`Odds and ends the player is carrying: ${list(g.stuff.map(o => o.name + (g.junk[o.name] ? ` [${g.junk[o.name].std ? "standard" : "improvised"}, made by the player]` : "") + (o.big ? " (in both arms)" : "")))}.`] : []),
@@ -2592,7 +2612,7 @@ const Game = (() => {
     fit(ship, g);
     const walk = spread(ship, g, g.x, g.y, g.seen), tiles = Object.keys(g.seen).map(k => ship.tiles[k]), ids = new Set(visible(ship, g).map(e => e.id)), found = new Set(tiles.map(t => t.area).filter(Boolean));
     return {
-      seed: ship.seed, difficulty: ship.difficulty, turn: g.turn, over: g.over, face: facing(g).ahead, into: g.into, evac: !!g.evac, health: HEALTH[g.health], gear: carried(g).map(id => ({ name: called(g, id), state: loaded(g, id), locked: !!ITEM[id].locked && !g.cleared })), stuff: g.stuff.map(o => o.name + (g.junk[o.name] ? (g.junk[o.name].std ? ": standard" : ": improvised") : "")), magazines: g.magazines,
+      seed: ship.seed, difficulty: ship.difficulty, turn: g.turn, over: g.over, face: facing(g).ahead, into: g.into, evac: !!g.evac, health: HEALTH[g.health], gear: carried(g).map(id => ({ name: called(g, id), state: loaded(g, id), locked: lockedOut(g, id) || shutOff(g, id) })), stuff: g.stuff.map(o => o.name + (g.junk[o.name] ? (g.junk[o.name].std ? ": standard" : ": improvised") : "")), magazines: g.magazines,
       keys: g.keys, meds: Object.keys(KIT).filter(k => g.meds[k]).map(k => ({ name: k === "trauma" ? "trauma kit, uses left" : KIT[k].name, n: g.meds[k] })), wounds: g.wounds.map(w => INJURY[w.is].short(w.at)).reverse(), papers: g.papers.filter(k => k !== "orders").map(k => PAPER[k].name), searched: g.done.length, power: g.power ? (g.power.on ? "Main" : "Emergency") : "", chip: !g.chip ? "" : g.chipDown >= g.turn ? "out" : "in",
       you: { room: g.room, x: g.x, y: g.y }, trail: g.trail,
       // what the sign on the wall says, and who's along
