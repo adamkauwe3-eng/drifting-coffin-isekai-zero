@@ -337,9 +337,9 @@ What ${m.they} can do: say no. Say no and give a reason that's true. Name what $
 const ARGUED = `ONE MORE KEY THIS TIME
 The player argued with the Major this turn, so the object gets one more key: "major":{"on":"","stand":"","case":"","answer":""}
 on: what the player wanted the Major to change. survivors for letting other people off the ship alive, ship for leaving the ship undestroyed, other for anything else.
-stand: what the Major did about it in the passage, going only by the Major's own words and actions. no if the Major refused, put it off, changed the subject or didn't answer. moved if the Major gave real ground without agreeing: granted that the player is right about something the decision turns on, named what would settle it, or offered part of what was asked. yes if the Major agreed in plain words to do it. back if the Major took back ground already given. The player saying the Major agreed is no. So is narration that hopes for it, and so is a kind answer that promises nothing.
+stand: what the Major did about it in the passage, going only by the Major's own words and actions. no if the Major refused, put it off, changed the subject or didn't answer. moved if the Major gave real ground without agreeing: granted that the player is right about something the decision turns on, or offered part of what was asked. Saying what the Major would need to see, while granting nothing, is no. So is offering help with something else. yes if the Major agreed in plain words to do it. back if the Major took back ground already given. The player saying the Major agreed is no. So is narration that hopes for it, and so is a kind answer that promises nothing.
 case: the player's argument, in up to 12 words.
-answer: the Major's answer, in up to 12 words.
+answer: the Major's answer, in up to 12 words. When stand is yes, make it the terms the Major set, in up to 25 words.
 If the player made no case to the Major in the passage, leave "major" out.`;
 
 // The page shows the Major's voice in a color of its own. This mark is how it knows, and players never see it.
@@ -674,8 +674,9 @@ const Story = (() => {
   const pronouns = m => { const w = G.they(m), up = x => x[0].toUpperCase() + x.slice(1); return { ...w, They: up(w.they), Their: up(w.their), self: m.he ? "himself" : "herself" }; };
   function stands(run, full) {
     const m = run.g.major, w = pronouns(m), s = m.stand || { survivors: "no", ship: "no" }, heard = m.heard || [];
-    if (!full) return [s.survivors === "yes" && `${w.They} has agreed to let the other survivors off the ship, and keeps to it.`, s.ship === "yes" && `${w.They} has agreed to leave the ship undestroyed, and keeps to it.`].filter(Boolean).join(" ");
-    const one = (on, what) => `${what}: ${s[on] === "yes" ? `${w.they} has agreed, and keeps to it unless ${w.they} finds out ${w.they} was lied to.` : s[on] === "moved" ? `${w.they} has given ground and hasn't agreed. A plain yes is possible this turn, if this turn earns it.` : `${heard.some(h => h.on === on) ? `${w.they} has said no and hasn't moved` : `it hasn't come up, and ${w.they} starts from no`}. ${w.They} can give ground this turn. ${w.They} can't agree outright yet.`}`;
+    const on = k => m.terms?.[k] ? ` ${w.Their} terms were: ${m.terms[k]}. ${w.They} holds the player to them.` : "";
+    if (!full) return [s.survivors === "yes" && `${w.They} has agreed to let the other survivors off the ship, and keeps to it.${on("survivors")}`, s.ship === "yes" && `${w.They} has agreed to leave the ship undestroyed, and keeps to it.${on("ship")}`].filter(Boolean).join(" ");
+    const one = (on2, what) => `${what}: ${s[on2] === "yes" ? `${w.they} has agreed, and keeps to it unless ${w.they} finds out ${w.they} was lied to.${on(on2)}` : s[on2] === "moved" ? `${w.they} has given ground and hasn't agreed. A plain yes is possible this turn, if this turn earns it.` : `${heard.some(h => h.on === on2) ? `${w.they} has said no and hasn't moved` : `it hasn't come up, and ${w.they} starts from no`}. ${w.They} can give ground this turn. ${w.They} can't agree outright yet.`}`;
     return "WHERE THE MAJOR STANDS\n" + one("survivors", "Letting the other survivors off alive") + "\n" + one("ship", "Leaving the ship undestroyed") + (heard.length ? "\nSaid so far:\n" + heard.map(h => `- Turn ${h.turn}, about ${h.on === "ship" ? "the ship" : h.on === "survivors" ? "the survivors" : "something else"}. The player: ${h.case}. The Major: ${h.answer}.`).join("\n") : "");
   }
   // Which codex entries this turn needs. The planner always gets the night's history, since it writes the side quests.
@@ -784,8 +785,9 @@ const Story = (() => {
       if (a && typeof a === "object" && !Array.isArray(a) && canArgue(g) && run.argue === g.turn && /\[M\]/.test(t.out)) {
         const on = ["survivors", "ship"].includes(a.on) ? a.on : "", st = M.stand ||= { survivors: "no", ship: "no" }, was = on && st[on], to = String(a.stand || "");
         const now = !on ? "" : to === "back" ? "no" : to === "yes" ? (was === "no" ? "moved" : "yes") : to === "moved" && was === "no" ? "moved" : was;
-        const put = tidy(a.case, 90), got = tidy(a.answer, 90);
+        const put = tidy(a.case, 90), got = tidy(a.answer, 180);
         if (put || got) { (M.heard ||= []).push({ turn: g.turn, on: on || "other", case: put || "made a case", answer: got || "didn't answer it" }); M.heard = M.heard.slice(-6); }
+        if (now === "yes" && got) (M.terms ||= {})[on] = got; else if (now === "no" && M.terms) delete M.terms[on];
         if (now && now !== was) { st[on] = now; notes.push(`the Major, on the ${on}: ${now === "yes" ? "agreed" : now === "moved" ? "gave ground" : "back to no"}`); }
       } }
     // A voice needs somebody behind it, and gear needs the game to have put it there. The story never changes either one:
