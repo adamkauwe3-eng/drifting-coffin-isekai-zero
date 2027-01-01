@@ -2323,6 +2323,9 @@ const Game = (() => {
     const into = /^r(\d+)$/.exec(want.go), after2 = !!into && +into[1] !== g.room && !want.outside && !!want.what && want.effect === "block";
     // "I back out and shut the door behind me": shut from inside and then opened again to leave was the old order.
     const leaving = !after2 && g.room !== null && !!want.go && !(into && +into[1] === g.room) && !!want.what && want.effect === "block" && /\bbehind (me|us|you|them)\b|\bon (my|the|our) way out\b|\bafter (me|us)\b/i.test(want.what) && !want.outside;
+    // "Lock the door", said in a room, is staying in it. A reader that also files a way out of the room doesn't get to walk the
+    // player into the hall and fasten the door behind them. Leaving has to be said: "behind me", "on my way out".
+    if ((shutting || !/\b(hall|hallway|corridor|passage|junction)\b/i.test(want.what)) && want.effect === "block" && g.room !== null && !after2 && !leaving && !want.outside && want.go && !(into && +into[1] === g.room)) want.go = "";
     if (!after2 && !leaving) attempt();
     if (g.over) return { g, events, rolls, yours };
     finish();
