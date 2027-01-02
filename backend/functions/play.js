@@ -3,7 +3,7 @@
 import Ship from "../lib/ship.js";
 import Game from "../lib/game.js";
 import Story from "../lib/story.js";
-import { MODELS, MAX_TOKENS, MODEL_SECONDS, THINK_ROOM, FOLD_ROOM, MODE } from "../config.js";
+import { MODELS, MAX_TOKENS, MODEL_SECONDS, THINK_ROOM, FOLD_ROOM, MODE, LOCK } from "../config.js";
 
 const DIFFS = ["easy", "normal", "hard", "nightmare"];
 const newSeed = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
@@ -42,7 +42,8 @@ const newId = () => Array.from({ length: 16 }, () => "abcdefghijklmnopqrstuvwxyz
 //   lite: two calls. One model reads the move. One plans the place if it's new, writes, and keeps the record.
 //   bare: one call on one model. The reader's line and the code's plain wording are the story.
 const JOBS = ["write", "read", "direct", "check"], MODES = ["max", "lite", "bare"];
-const chosen = run => { const s = run.set || {}, m = s.models || {}; return { mode: MODES.includes(s.mode) ? s.mode : MODE, models: Object.fromEntries(JOBS.map(j => [j, typeof m[j] === "string" ? m[j] : ""])), think: !!s.think }; };
+const chosen = run => { if (LOCK) return { mode: LOCK.mode, models: Object.fromEntries(JOBS.map(j => [j, ""])), think: !!LOCK.think, locked: true };
+  const s = run.set || {}, m = s.models || {}; return { mode: MODES.includes(s.mode) ? s.mode : MODE, models: Object.fromEntries(JOBS.map(j => [j, typeof m[j] === "string" ? m[j] : ""])), think: !!s.think }; };
 
 // The text models Isekai Zero has just now, with what each costs. Asked for once an hour.
 async function catalog(ai, memory) {
@@ -115,6 +116,7 @@ export async function options({ player, db, ai, memory, refuse }) {
 
 // The player changes what they chose. Only models on Isekai Zero's list are taken.
 export async function choose({ data, player, db, ai, memory, refuse }) {
+  if (LOCK) throw refuse("The settings are fixed for this round of testing.", "locked");
   const id = need(player, refuse), c = await catalog(ai, memory);
   let run = await load(db, id); if (!run) { run = fresh({}); await start(db, id, run); }
   const set = chosen(run), m = data?.models;

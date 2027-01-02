@@ -12,7 +12,7 @@ const Connect = (() => {
   const $ = id => document.getElementById(id), name = id => list?.find(m => m.id === id)?.name || id;
   const price = n => n == null ? "?" : n >= 100 ? String(Math.round(n)) : String(Math.round(n * 10) / 10);
   const say = (text, bad) => { const p = $("iz-say"); if (p) { p.textContent = text; p.style.color = bad ? "var(--red)" : ""; } };
-  const take = set => { me.conf.mode = set.mode; me.conf.lite = set.mode === "bare"; me.conf.think = set.think; me.conf.models = set.models; };
+  const take = set => { me.conf.mode = set.mode; me.conf.lite = set.mode === "bare"; me.conf.think = set.think; me.conf.models = set.models; me.conf.locked = !!set.locked; };
   async function load() { const o = await isekai.server.call("options", {}); list = o.models; def = o.default; picks = o.picks || {}; take(o.set); }
 
   // What the menu button says under "Models".
@@ -67,6 +67,9 @@ const Connect = (() => {
       $("iz-f-" + j).querySelector("label").textContent = NAMED[mode]?.[j] || title;
     }
     $("iz-f-think").hidden = mode === "bare"; $("iz-think").checked = me.conf.think;
+    // Open testing: the server fixes these for everyone, so they're shown and can't be changed.
+    for (const el of box.querySelectorAll("input,select")) el.disabled = me.conf.locked;
+    if (me.conf.locked) say("These are fixed for this round of testing, the same for every player.");
   }
   // Called when the Models page opens.
   me.show = async () => {

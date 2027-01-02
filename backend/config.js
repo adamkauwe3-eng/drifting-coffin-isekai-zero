@@ -19,3 +19,9 @@ export const FOLD_ROOM = 800;
 
 // How a new player's game is played until they choose: "max", "lite" or "bare".
 export const MODE = "lite";
+
+// Open testing: every player gets the same settings and can't change them, so nobody runs up the test budget on a dearer model.
+// mode and think are what everyone plays on, and every job runs on the game's pick above. Write null to give players the choice back;
+// what each of them chose before is still saved and comes back as it was.
+// (The tests of the full settings run with COFFIN_UNLOCK set. The platform never sets it.)
+export const LOCK = globalThis.process?.env?.COFFIN_UNLOCK ? null : { mode: "lite", think: true };
