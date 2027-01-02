@@ -162,12 +162,12 @@ const KIT = {
 const POCKET = { magazine: ["an almost-empty magazine", 3], bandage: ["a bandage", 3], stick: ["a light stick", 2], tool: ["a pocket tool", 2] };
 // Papers. They open nothing, and each one can carry an argument with the Major once.
 const PAPER = {
-  storm: { name: "storm log", room: /^your quarters/i, say: "Your own storm log is on the desk, with the dispute over the contractor's clearance in it. The last you knew, you were writing it at the checkpoint. You don't remember bringing it back here." },
+  storm: { name: "storm log", gist: "the player's own log of the storm, with the dispute over the contractor's clearance in it", room: /^your quarters/i, say: "Your own storm log is on the desk, with the dispute over the contractor's clearance in it. The last you knew, you were writing it at the checkpoint. You don't remember bringing it back here." },
   signout: { name: "armory sign-out log", room: /^security office/i, say: "" },
-  calls: { name: "call log", room: /^communications/i, say: "You find the call log. The military never warned the ship about anything." },
-  intake: { name: "medical intake log", room: /^reception/i, say: "You find the intake log for the last two hours. Every infected patient asked about the lifepods." },
+  calls: { name: "call log", gist: "every call made tonight, and the military never warned the ship about anything", room: /^communications/i, say: "You find the call log. The military never warned the ship about anything." },
+  intake: { name: "medical intake log", gist: "the last two hours of patients, and every infected one asked about the lifepods", room: /^reception/i, say: "You find the intake log for the last two hours. Every infected patient asked about the lifepods." },
   refusal: { name: "clearance refusal", room: null, say: "" },
-  orders: { name: "Major's orders", room: null, say: "" },
+  orders: { name: "Major's orders", gist: "destroy the ship and everyone aboard, and bring back sample five", room: null, say: "" },
   lock: { name: "the lock on the open cell", room: null, say: "" },
 };
 // What each area has plenty of. Anything loose in it can be swung once.
@@ -2581,7 +2581,7 @@ const Game = (() => {
       `Place: ${place.replace(/\.$/, "")}.`,
       ...stand(ship, g),
       `Player: ${HEALTH[g.health]}${g.wounds.length ? ", with " + list(g.wounds.map(sign).reverse()) : ""}${g.health === 1 ? g.held ? `. The worst of it is held by a dressing, not mended, and that only buys time${g.bleed >= 9 ? ". The dressing is failing and they're fading" : g.bleed >= 5 ? ". The dressing is soaked through and they're cold and slow" : ""}` : `. Nothing is holding the worst of it, and they're ${g.bleed >= 9 ? "fading" : g.bleed >= 5 ? "cold and slow" : "losing blood"}` : ""}${g.stim >= g.turn && g.wounds.length ? ". A stimulant is covering it for now" : ""}. Carrying: ${["flashlight", ...carried(g).map(id => `${called(g, id)} [${id}]${loaded(g, id) ? ", " + loaded(g, id) : ""} (${ITEM[id].note}${shutOff(g, id) ? ". Switched off by the Major, and it won't fire" : lockedOut(g, id) ? hostile(g) ? ". Locked by the Major, and it won't fire" : ". Locked until the Major clears them" : tagOff(g, id) ? ". Cleared by the Major: its rounds have their tags off and go through plating, at a grade lower" : ITEM[id].mil ? ". Fires safe rounds, like any gun, until the Major clears them on it" : ""})`), g.magazines && count(g.magazines, "magazine", "magazines"), g.tests && "infection test, " + count(g.tests, "use", "uses") + " left", ...Object.keys(KIT).filter(k => g.meds[k]).map(k => `${count(g.meds[k], KIT[k].name, KIT[k].name + "s")} [${k}] (${KIT[k].note})`), ...g.keys].filter(Boolean).join("; ")}.`,
-      ...(g.papers.length ? [`Papers the player has read: ${g.papers.map(k => `${PAPER[k].name} [${k}]`).join(", ")}.`] : []),
+      ...(g.papers.length ? [`Papers the player has read: ${g.papers.map(k => `${PAPER[k].name} [${k}]${PAPER[k].gist ? " (" + PAPER[k].gist + ")" : ""}`).join("; ")}. The player has read and holds no others. What a paper proves, and what to make of a claim about one they don't have, is yours to judge.`] : [`The player has read and holds no papers.`]),
       ...(LOOSE[areaHere(ship, g)] ? [`Loose things around here, such as: ${LOOSE[areaHere(ship, g)]}.`] : []),
       ...(g.stuff.length ? [`Odds and ends the player is carrying: ${list(g.stuff.map(o => o.name + (g.junk[o.name] ? ` [${g.junk[o.name].std ? "standard" : "improvised"}, made by the player]` : "") + (o.big ? " (in both arms)" : "")))}.`] : []),
       ...((g.about[r ? "r" + r.id : K(g.x, g.y)] || []).length ? [`Put down here by the player: ${list(g.about[r ? "r" + r.id : K(g.x, g.y)])}.`] : []),
