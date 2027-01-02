@@ -69,6 +69,24 @@ const MEDIA = {
       end: { file: "media/hall-2-end.webp", x: 50 },
       door: [{ file: "media/hall-2-door-a.webp", x: 50 }, { file: "media/hall-2-door-b.webp", x: 50 }, { file: "media/hall-2-door-c.webp", x: 50 }],
     },
+    // Passenger
+    "Main Concourse": { file: "media/main-concourse.webp", x: 50 },
+    "Dining Hall": { file: "media/dining-hall.webp", x: 50 },
+    "Rear Concourse": { file: "media/rear-concourse.webp", x: 50 },
+    "Boarding Lounge": { file: "media/boarding-lounge.webp", x: 50 },
+    "Chapel": { file: "media/chapel.webp", x: 50 },
+    "Linen Store": { file: "media/linen-store.webp", x: 47 },
+    "Port Cabins": [{ file: "media/passenger-cabin-a.webp", x: 48 }, { file: "media/passenger-cabin-b.webp", x: 50 }],
+    "Starboard Cabins": [{ file: "media/passenger-cabin-b.webp", x: 50 }, { file: "media/passenger-cabin-a.webp", x: 48 }],
+    "3 hall": {
+      straight: [{ file: "media/hall-3-straight-a.webp", x: 72 }, { file: "media/hall-3-straight-b.webp", x: 50 }, { file: "media/hall-3-straight-c.webp", x: 50 }, { file: "media/hall-3-straight-d.webp", x: 50 }],
+      bend: [{ file: "media/hall-3-bend-a.webp", x: 28 }, { file: "media/hall-3-bend-b.webp", x: 30 }],
+      tee: [{ file: "media/hall-3-tee-a.webp", x: 50 }, { file: "media/hall-3-tee-b.webp", x: 50 }],
+      side: { file: "media/hall-3-side.webp", x: 42 },
+      cross: [{ file: "media/hall-3-cross-a.webp", x: 50 }, { file: "media/hall-3-cross-b.webp", x: 50 }],
+      end: { file: "media/hall-3-end.webp", x: 50 },
+      door: { file: "media/hall-3-door.webp", x: 50 },
+    },
     // The halls between areas: the open run, and the picture for when a big locked door is straight ahead.
     "long hall": { straight: { file: "media/long-hall-straight.webp", x: 50 }, door: { file: "media/long-hall-door.webp", x: 52 } },
     "1 hall": {
