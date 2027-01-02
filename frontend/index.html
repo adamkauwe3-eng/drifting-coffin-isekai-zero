@@ -36,6 +36,10 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
 </style>
 <style>
 /* The main menu: the same evacuation plan at night, seen from outside. One palette in both themes. */
+#fx{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}#fx i{position:absolute;inset:0;opacity:0}
+#fx-red{background:radial-gradient(70vmax 60vmax at var(--x,0%) var(--y,30%),#ff1c1c66,#d0101022 45%,#0000 70%);mix-blend-mode:screen}
+#fx-gun{background:radial-gradient(46vmax 46vmax at var(--x,100%) var(--y,0%),#fff3d0cc,#ffb45a66 28%,#ff7a2a1f 52%,#0000 72%);mix-blend-mode:screen}
+#fx-dim{background:#000}
 #menu{--glow:var(--green);position:fixed;inset:0;z-index:5;overflow:hidden auto;overscroll-behavior:contain;background:#090E0B;color:var(--text)}
 .sky{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .sky img{width:100%;height:100%;object-fit:cover}
@@ -118,6 +122,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
 @media(max-height:560px){#menu #m-home h2{font-size:34px}}
 </style>
 <section id="menu" aria-label="Main menu">
+  <div id="fx" aria-hidden="true"><i id="fx-red"></i><i id="fx-gun"></i><i id="fx-dim"></i></div>
   <div class="sky" id="sky" aria-hidden="true"><svg id="adrift"></svg></div>
   <div class="sheet" id="m-home">
     <header id="m-top"><button id="m-back" aria-label="Back to the game" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button><p id="sys"></p><i aria-hidden="true"></i></header>
@@ -1456,6 +1461,33 @@ if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
   if (!L.length) { go.querySelector(".lab").textContent = "Credits"; list.hidden = true; const sheet = document.getElementById("m-links"); sheet.querySelector("h2").textContent = "Credits"; sheet.querySelector(".cred-h").hidden = true; }   // with no links listed, the page is the credits alone
   for (const l of L) { const a = document.createElement("a"), b = document.createElement("b"); a.href = l.to; a.target = "_blank"; a.rel = "noopener"; a.className = "link-row"; b.textContent = l.name; a.append(b); if (l.note) { const sm = document.createElement("small"); sm.textContent = l.note; a.append(sm); } list.append(a); }
   document.getElementById("links-note").textContent = (typeof MEDIA !== "undefined" && MEDIA.notice) || "";
+})();
+
+// ---------- the main menu's light ----------
+// Things going on out of sight: an alarm lamp turning somewhere off one edge, gunfire lighting a corner, the lights dipping.
+// Each comes now and then at no fixed beat, only while the main menu's first page is up, and never for a player who asked for less motion.
+(() => {
+  const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion:reduce)");
+  const red = $("fx-red"), gun = $("fx-gun"), dim = $("fx-dim"), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const up = () => !$("menu").hidden && !$("m-home").hidden && !document.hidden && !calm.matches && $("card").hidden;
+  const again = (fn, a, b) => setTimeout(() => { if (up()) fn(); again(fn, a, b); }, rnd(a, b) * 1000);
+  const alarm = () => {            // a lamp off one side: three or four slow sweeps of red across that edge
+    const [x, y] = pick([["-8%", "22%"], ["108%", "30%"], ["-8%", "78%"], ["108%", "70%"], ["30%", "-10%"]]), n = pick([3, 4, 5]);
+    red.style.setProperty("--x", x); red.style.setProperty("--y", y);
+    red.animate([{ opacity: 0 }, { opacity: rnd(.5, .85), offset: .35 }, { opacity: 0 }], { duration: 1150, iterations: n, easing: "ease-in-out" });
+  };
+  const shots = () => {            // a burst round a corner: a few hard flashes, unevenly spaced, in one corner only
+    const [x, y] = pick([["104%", "-4%"], ["-4%", "-4%"], ["104%", "104%"], ["-4%", "104%"], ["106%", "50%"], ["-6%", "46%"]]), n = pick([1, 2, 3, 3, 4]);
+    gun.style.setProperty("--x", x); gun.style.setProperty("--y", y);
+    let t = 0; for (let i = 0; i < n; i++) { setTimeout(() => gun.animate([{ opacity: rnd(.55, 1) }, { opacity: .12, offset: .35 }, { opacity: 0 }], { duration: rnd(130, 210), easing: "ease-out" }), t); t += rnd(170, 420); }
+  };
+  const dip = () => {              // the lights catch: one or two short dips, barely there
+    const n = pick([1, 2, 2, 3]), f = [{ opacity: 0 }]; for (let i = 0; i < n; i++) f.push({ opacity: rnd(.1, .26) }, { opacity: 0 });
+    dim.animate(f, { duration: n * rnd(90, 150) + 80, easing: "steps(" + (f.length - 1) + ",end)" });
+  };
+  window.menuLight = { alarm, shots, dip };
+  again(alarm, 9, 22); again(shots, 13, 34); again(dip, 8, 24);
+  setTimeout(() => { if (up()) alarm(); }, 2500);
 })();
 </script>
 </body>
