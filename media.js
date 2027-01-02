@@ -23,6 +23,33 @@ const MEDIA = {
     1: "media/section-1.mp3",       // Crew Habitation
     2: { file: "media/section-2.mp3", level: .73 },   // Command
   },
+  // Sights: a picture of one kind of enemy in one place. It comes up over the whole screen, the way a card does, the first time
+  // in a run that kind is there with the player in that place, and never otherwise. "at" is the name on the room's sign,
+  // or "long hall" for the halls between areas, or "hall" for an area's own halls. Any press puts it away.
+  sights: [
+    { kind: "worms", at: "Coolant Gallery", file: "media/sight-worms-coolant-gallery.webp" },
+    { kind: "hunter", at: "Treatment Ward", file: "media/sight-hunter-treatment-ward.webp" },
+    { kind: "goliath", at: "Loading Bay", file: "media/sight-goliath-loading-bay.webp" },
+    { kind: "screamer", at: "Communications", file: "media/sight-screamer-communications.webp" },
+    { kind: "worms", at: "Cold Storage", file: "media/sight-worms-cold-storage.webp" },
+    { kind: "screamer", at: "Dining Hall", file: "media/sight-screamer-dining-hall.webp" },
+    { kind: "boomer", at: "Boarding Lounge", file: "media/sight-boomer-boarding-lounge.webp" },
+    { kind: "choir", at: "Citadel", file: "media/sight-choir-citadel.webp" },
+    { kind: "licker", at: "long hall", file: "media/sight-licker-long-hall.webp" },
+    { kind: "goliath", at: "Hangar Floor", file: "media/sight-goliath-hangar-floor.webp" },
+    { kind: "tank", at: "Machine Shop", file: "media/sight-tank-machine-shop.webp" },
+    { kind: "hunter", at: "Container Stacks", file: "media/sight-hunter-container-stacks.webp" },
+    { kind: "grabber", at: "Maintenance Landing", file: "media/sight-grabber-maintenance-landing.webp" },
+    { kind: "tank", at: "Treatment Ward", file: "media/sight-tank-treatment-ward.webp" },
+    { kind: "horde", at: "Main Concourse", file: "media/sight-horde-main-concourse.webp" },
+    { kind: "boomer", at: "Lifepod Bay", file: "media/sight-boomer-lifepod-bay.webp" },
+    { kind: "licker", at: "Bridge", file: "media/sight-licker-bridge.webp" },
+    { kind: "screamer", at: "Crew Cabins", file: "media/sight-screamer-crew-cabins.webp" },
+    { kind: "tank", at: "Main Hold", file: "media/sight-tank-main-hold.webp" },
+    { kind: "boomer", at: "Reactor Control", file: "media/sight-boomer-reactor-control.webp" },
+    { kind: "licker", at: "Detachment Barracks", file: "media/sight-licker-detachment-barracks.webp" },
+    { kind: "screamer", at: "Scanner Room", file: "media/sight-screamer-scanner-room.webp" },
+  ],
   // The back layer: a picture behind the story, for wherever the player is. JPG, PNG or WebP. Tall ones fit a phone best.
   // The closest match wins: the room by its name, then its area by number, then "any".
   //   "The Bridge": one kind of room, by the name on its sign    3: everywhere in area 3
@@ -110,3 +137,4 @@ const MEDIA = {
     dog: "", hauler: "",
   },
 };
+if (typeof module !== "undefined") module.exports = MEDIA;

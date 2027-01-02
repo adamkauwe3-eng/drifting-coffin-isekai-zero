@@ -2326,6 +2326,12 @@ const Game = (() => {
       g.released = true;
       say(M && !M.dead && !M.turned && present(g) ? `The Major reaches across the command board and keys the override. Somewhere aft, the doors into Engineering let go.` : `The command board is still lit, and the Major's override is open on it. You key it. Somewhere aft, the doors into Engineering let go.`);
     }
+    // Who's been met where: each kind of enemy that's here with the player, by the name of the place. The page has pictures for some pairs.
+    if (!g.over) {
+      const t = ship.tiles[K(g.x, g.y)], at = g.room !== null ? ship.rooms[g.room].name : t && t.hall ? "long hall" : "hall";
+      for (const e of g.room !== null ? g.groups.filter(e => !e.gone && e.n > 0 && e.room === g.room) : visible(ship, g).filter(e => e.room === null))
+        if (KIND[e.kind] && !(g.met ||= []).includes(e.kind + "@" + at)) g.met.push(e.kind + "@" + at);
+    }
     mood(); gear();
     // The chip helps with fighting and with getting out of the way, and with nothing else. Wrong is still wrong.
     if (g.chip && !(g.chipDown >= g.turn) && want.skill >= 0 && (["attack", "shoot", "dodge", "hold"].includes(want.do) || want.push || ((want.do === "use" || want.go) && !["talk", "ask", "heal"].includes(want.do) && visible(ship, g).some(e => e.awake)))) { want.skill = Math.min(3, want.skill + 1); rolls.push("Combat chip: +1"); }
@@ -2635,7 +2641,7 @@ const Game = (() => {
     return {
       seed: ship.seed, difficulty: ship.difficulty, turn: g.turn, over: g.over, face: facing(g).ahead, into: g.into, evac: !!g.evac, health: HEALTH[g.health], gear: carried(g).map(id => ({ name: called(g, id), state: loaded(g, id), locked: lockedOut(g, id) || shutOff(g, id) })), stuff: g.stuff.map(o => o.name + (g.junk[o.name] ? (g.junk[o.name].std ? ": standard" : ": improvised") : "")), magazines: g.magazines,
       keys: g.keys.map(k => k === "Command override" ? "Engineering keycard" : k), meds: Object.keys(KIT).filter(k => g.meds[k]).map(k => ({ name: k === "trauma" ? "trauma kit, uses left" : KIT[k].name, n: g.meds[k] })), wounds: g.wounds.map(w => INJURY[w.is].short(w.at)).reverse(), papers: g.papers.filter(k => k !== "orders").map(k => PAPER[k].name), searched: g.done.length, power: g.power ? (g.power.on ? "Main" : "Emergency") : "", chip: !g.chip ? "" : g.chipDown >= g.turn ? "out" : "in",
-      you: { room: g.room, x: g.x, y: g.y }, trail: g.trail, cards: g.cards || [],
+      you: { room: g.room, x: g.x, y: g.y }, trail: g.trail, cards: g.cards || [], met: g.met || [],
       // The fight that's on, for the music. Each of the four bosses keeps one song of the four all run, no two the same. The Hunter
       // never gets one: it's an ambush that keeps coming back, not a fight. Against the Major, one of the four at random.
       fight: (() => {

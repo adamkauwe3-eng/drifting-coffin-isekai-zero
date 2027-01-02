@@ -544,6 +544,7 @@ svg .reg{font-family:var(--logo);font-weight:400;text-anchor:start}
 /* an enemy's card, the first time one of its kind goes down: the whole screen, and any press puts it away */
 #card{position:fixed;inset:0;z-index:8;display:grid;place-items:center;width:100%;min-height:0;padding:0;border:0;border-radius:0;background:#050606f5;cursor:pointer;animation:card-in .28s ease-out}
 #card img{display:block;max-width:100%;max-height:100dvh;width:auto;height:auto;object-fit:contain}
+#card.wide{background:#050606 center/cover no-repeat}#card.wide::before{content:"";position:absolute;inset:0;backdrop-filter:blur(18px) brightness(.45);-webkit-backdrop-filter:blur(18px) brightness(.45)}#card.wide img{position:relative;width:100%}
 #card small{position:absolute;inset:auto 0 calc(10px + env(safe-area-inset-bottom,0px));text-align:center;font:400 11px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 0 4px #000,0 0 8px #000;opacity:.8;pointer-events:none}
 @keyframes card-in{from{opacity:0;transform:translateY(5%)}}
 /* the story can be pulled up over the picture, and let back down */
@@ -1014,16 +1015,18 @@ async function begin(what) {
 }
 // Enemy cards. The first time one of a kind goes down in a run its card comes up over everything, and any press puts it away.
 const CARD = { horde: "Horde", licker: "Licker", screamer: "Screamer", tank: "Tank", boomer: "Boomer", grabber: "Grabber", goliath: "Goliath", hunter: "Hunter", worms: "Worm Horde", choir: "Choir", legion: "Legion" }, cardsDue = [];
+const SIGHT = Object.fromEntries((MEDIA.sights || []).filter(s => s.file).map(s => [s.kind + "@" + s.at, s]));
 function nextCard() {
-  const k = cardsDue.shift(), box = $("card"); if (!k) { box.hidden = true; if (matchMedia("(hover:hover)").matches) $("say").focus({ preventScroll: true }); return; }
-  const img = box.querySelector("img"); img.src = `media/card-${k}.webp`; img.alt = `${CARD[k]}: what it is, its weak point, what works on it and what fails.`;
-  box.setAttribute("aria-label", `${CARD[k]} card. Press anywhere to go on.`); box.hidden = false; box.focus({ preventScroll: true });
+  const k = cardsDue.shift(), box = $("card"); if (!k) { box.hidden = true; box.classList.remove("wide"); box.style.backgroundImage = ""; if (matchMedia("(hover:hover)").matches) $("say").focus({ preventScroll: true }); return; }
+  const img = box.querySelector("img"), s = SIGHT[k]; box.classList.toggle("wide", !!s); box.style.backgroundImage = s ? `url("${s.file}")` : "";
+  img.src = s ? s.file : `media/card-${k}.webp`; img.alt = s ? `${CARD[s.kind]}, ${s.at === "long hall" || s.at === "hall" ? "in the hall" : "in the " + s.at}.` : `${CARD[k]}: what it is, its weak point, what works on it and what fails.`;
+  box.setAttribute("aria-label", s ? `${img.alt} Press anywhere to go on.` : `${CARD[k]} card. Press anywhere to go on.`); box.hidden = false; box.focus({ preventScroll: true });
 }
-const showCards = kinds => { const fresh = kinds.filter(k => CARD[k] && !cardsDue.includes(k)); if (!fresh.length) return; const idle = !cardsDue.length && $("card").hidden; cardsDue.push(...fresh); if (idle) nextCard(); };
+const showCards = kinds => { const fresh = kinds.filter(k => (CARD[k] || SIGHT[k]) && !cardsDue.includes(k)); if (!fresh.length) return; const idle = !cardsDue.length && $("card").hidden; cardsDue.push(...fresh); if (idle) nextCard(); };
 $("card").addEventListener("click", nextCard); window.showCards = showCards;
 $("card").querySelector("img").addEventListener("error", nextCard);   // a picture that won't load never traps the player behind it
 async function takeTurn(text) {
-  const had = new Set(V?.cards || []);
+  const had = new Set([...(V?.cards || []), ...(V?.met || [])]);
   const stop = busy = new AbortController(), ooc = /^\s*[\[({*]*\s*o\.?o\.?c\b/i.test(text), node = paint({ you: text, out: "", ooc }), L = $("log");
   let mine = true, moved = false;
   for (const ev of ["pointerdown", "wheel", "keydown"]) L.addEventListener(ev, () => { mine = false; }, { signal: stop.signal, once: true, passive: true });
@@ -1042,7 +1045,7 @@ async function takeTurn(text) {
       const wait = Math.max(8000, Math.min(40000, String(entry.out || "").split(/\s+/).length * 300)), t = V.turn;
       setTimeout(() => { if (V?.over === "out" && V.turn === t && $("roll").hidden && $("menu").hidden && $("card").hidden) credits(); }, wait);
     }
-    showCards((V.cards || []).filter(k => !had.has(k)));
+    showCards([...(V.met || []), ...(V.cards || [])].filter(k => !had.has(k)));
   } catch (e) {
     if (busy !== stop) return;
     if (!moved) { node.el.remove(); $("say").value = text; grow(); }   // nothing happened yet: hand the words back
