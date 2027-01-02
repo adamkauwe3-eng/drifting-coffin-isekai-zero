@@ -31,6 +31,7 @@
 // ====================== Numbers and names. Change these freely. ======================
 // hp is how many good hits it takes. pace is how often it covers ground when it can.
 // hp is how much harm one of them takes. In a crowd it's 2 or 3 for each body, worked out as they come to it.
+const FOE = /\b(boomers?|lickers?|screamers?|tanks?|grabbers?|goliath|hunter|worms?|choir|legion|hordes?|infected|turned|zombies?|creatures?|monsters?|things?|enemy|enemies|it|them|her|him)\b/i;   // words a player uses for something alive they mean to hit
 const KIND = {
   horde: { hp: 2, pace: .75, ear: .7, weak: "spine" },
   licker: { name: "Licker", mark: "L", hp: 4, pace: .9, ear: 1, weak: "spine" },
@@ -2149,7 +2150,14 @@ const Game = (() => {
           if (!e && ITEM[id].fire && rotAt(ship, g)) { ticks = Math.max(ticks, 1); if (spend(id)) scorch(); break; }
           if (!e && want.cond) { ticks = Math.max(ticks, 1); return say("Nothing shows itself to be sure of, and you hold your fire."); }   // "only if it isn't one of ours": no target, no shot
           if (!e && !cut && (want.object || want.what || !want.target)) {   // the pen, the lock, the ceiling, or nothing at all. It costs what a shot costs.
-            ticks = Math.max(ticks, 1); if (spend(id)) { if (!events.some(t => t.startsWith("You fire"))) say("You fire."); yours ||= want.what || (want.object ? "shoot the " + want.object : "fire at nothing alive"); } break;
+            ticks = Math.max(ticks, 1);
+            if (spend(id)) {
+              if (!events.some(t => t.startsWith("You fire"))) say("You fire.");
+              // Shooting at an enemy that isn't in view hits nothing, and the story is told so in as many words: a shot with no result is never a kill.
+              const meant = FOE.test([want.object, want.what, want.target].join(" ")) || g.groups.some(o => o.id === want.target), close = g.groups.some(o => !o.gone && o.n > 0 && !seen.includes(o) && away(g, o) <= 3);
+              if (meant || close) { say(g.room !== null && close ? "Nothing is in your sights. Whatever is out there is on the other side of the door, and the shot doesn't reach it. Nothing is hit and nothing is hurt." : "Nothing is in your sights. The shot hits nothing alive, and nothing is hurt."); yours ||= "none"; }
+              else yours ||= want.what || (want.object ? "shoot the " + want.object : "fire at nothing alive");
+            } break;
           }
           if (!e) return cut ? undefined : say("There's nothing in view to shoot at.");
           ticks = Math.max(ticks, 1);
