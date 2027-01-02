@@ -101,7 +101,7 @@ HALLS 36-48 m | 14 in all
 1 - 2 | open
 1 or 2 - 3 | key Passenger keycard
 3 - 4 | key Medical keycard
-3 - 5 | key Command override
+3 - 5 | key Engineering keycard
 5 - 6 | key Cargo keycard
 6 - 7 | key Major's authorization
 7 - 8 | key Evacuation release
@@ -109,7 +109,7 @@ HALLS 36-48 m | 14 in all
 8 - 9 | key Space walk suit
 3 - 6 | bolted from 6
 3 - 8 | bolted from 8
-1 - 5 | key Command override | maybe
+1 - 5 | key Engineering keycard | maybe
 4 - 6 | key Cargo keycard | maybe
 6 - 8 | bolted from 8 | maybe
 7 - 9 | key Space walk suit | maybe
@@ -246,7 +246,7 @@ HALLS 36-48 m
 1 - 2 | open
 1 or 2 - 3 | key Passenger keycard
 3 - 4 | key Medical keycard
-3 - 5 | key Command override
+3 - 5 | key Engineering keycard
 5 - 6 | key Cargo keycard
 6 - 7 | key Major's authorization
 7 - 8 | key Evacuation release
@@ -328,6 +328,7 @@ Extra items | 4`;
 
   // ---------- reading the rules ----------
   function parse(text) {
+    text = String(text ?? "").replace(/Command override/g, "Engineering keycard");   // the old name for that key. Overriding anything is the Major's, and nothing you can pick up
     const areas = {}, halls = [], ship = {}, bosses = { lo: 0, hi: 0, by: {}, list: [] }, errors = [];
     // "| easy 3 | hard 5 | nightmare 7" on the end of a line gives those their own number
     const own = (parts, at) => Object.fromEntries(parts.map(p => { const m = /^(easy|hard|nightmare)\s+(\d+)(?:\s*-\s*(\d+))?$/i.exec(p); if (!m) errors.push(at + `"${p}" isn't something I can read. Try easy 3 or hard 5.`); return m && [m[1].toLowerCase(), [+m[2], +(m[3] ?? m[2])]]; }).filter(Boolean));

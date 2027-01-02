@@ -439,6 +439,7 @@ const Game = (() => {
   function turn(ship, before, ask) {
     if (ask && typeof ask.item === "string" && ask.item && !Object.hasOwn(ITEM, ask.item) && !Object.hasOwn(KIT, ask.item) && ask.item !== "magazine" && !ask.object) ask = { ...ask, object: ask.item.toLowerCase(), item: "" };   // a reader that put the thing's name where its id goes
     const g = JSON.parse(JSON.stringify(before)), events = [], rolls = []; fit(ship, g);
+    if (g.keys.includes("Command override")) g.keys = g.keys.map(k => k === "Command override" ? "Engineering keycard" : k);   // a save from before that key was renamed
     // who was in view when the turn started, and where, so the end of it can say what has changed. named: whoever the turn has already placed.
     const sawAt = new Map(visible(ship, g).map(e => [e.id, { x: e.x, y: e.y, room: e.room, near: touching(g, e) }])), named = new Set(); let placed = 0;
     const d = S.dice([ship.seed, ship.difficulty, "turn", ++g.turn].join("/"));
@@ -2623,7 +2624,7 @@ const Game = (() => {
     const walk = spread(ship, g, g.x, g.y, g.seen), tiles = Object.keys(g.seen).map(k => ship.tiles[k]), ids = new Set(visible(ship, g).map(e => e.id)), found = new Set(tiles.map(t => t.area).filter(Boolean));
     return {
       seed: ship.seed, difficulty: ship.difficulty, turn: g.turn, over: g.over, face: facing(g).ahead, into: g.into, evac: !!g.evac, health: HEALTH[g.health], gear: carried(g).map(id => ({ name: called(g, id), state: loaded(g, id), locked: lockedOut(g, id) || shutOff(g, id) })), stuff: g.stuff.map(o => o.name + (g.junk[o.name] ? (g.junk[o.name].std ? ": standard" : ": improvised") : "")), magazines: g.magazines,
-      keys: g.keys, meds: Object.keys(KIT).filter(k => g.meds[k]).map(k => ({ name: k === "trauma" ? "trauma kit, uses left" : KIT[k].name, n: g.meds[k] })), wounds: g.wounds.map(w => INJURY[w.is].short(w.at)).reverse(), papers: g.papers.filter(k => k !== "orders").map(k => PAPER[k].name), searched: g.done.length, power: g.power ? (g.power.on ? "Main" : "Emergency") : "", chip: !g.chip ? "" : g.chipDown >= g.turn ? "out" : "in",
+      keys: g.keys.map(k => k === "Command override" ? "Engineering keycard" : k), meds: Object.keys(KIT).filter(k => g.meds[k]).map(k => ({ name: k === "trauma" ? "trauma kit, uses left" : KIT[k].name, n: g.meds[k] })), wounds: g.wounds.map(w => INJURY[w.is].short(w.at)).reverse(), papers: g.papers.filter(k => k !== "orders").map(k => PAPER[k].name), searched: g.done.length, power: g.power ? (g.power.on ? "Main" : "Emergency") : "", chip: !g.chip ? "" : g.chipDown >= g.turn ? "out" : "in",
       you: { room: g.room, x: g.x, y: g.y }, trail: g.trail,
       // what the sign on the wall says, and who's along
       place: (r => { const t = ship.tiles[K(g.x, g.y)], h = !r && t.hall ? ship.halls[t.hall] : null; return h ? { name: "Connecting hall", decks: [h.a, h.b], area: `${areaName(ship, h.a)} to ${areaName(ship, h.b)}` } : { name: r ? r.name : "Main hall", decks: [r ? r.area : t.area], area: areaName(ship, r ? r.area : t.area) }; })(g.room === null ? null : ship.rooms[g.room]),
