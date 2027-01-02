@@ -1302,10 +1302,14 @@ $("link-drop").addEventListener("click", () => { Connect.drop(); linkUp(); linkN
 // the player gets there, and picks up where it left off when they come back. The end runs into the beginning again.
 const LAP = 4.5, LOUD = [0, .2, .45, .9], decks = [0, 1].map(() => ({ a: null, src: "", v: 0, to: 0 })), stopped = {}, dud = {};
 let cur = 0, fader = 0, held = false, fought = "";
+// The menu's songs, in the order media.js lists them. One plays through, then the next, and round again.
+const themes = () => [].concat(MEDIA.theme || []).map(t => ({ src: t.file || t, level: t.level ?? 1 })).filter(t => t.src && !dud[t.src]);
+let themeAt = 0;
+const nextTheme = src => { const list = themes(), i = list.findIndex(t => t.src === src); if (i < 0 || list.length < 2 || cue()[0] !== src) return src; themeAt = (i + 1) % list.length; return list[themeAt].src; };
 function cue() {                         // what should be playing right now, and how loud
   // the menu's own song: on the main menu, and under the log as it rolls at the end
-  { const t = MEDIA.theme, theme = t && (t.file || t);
-    if (theme && !dud[theme] && set.music && !document.hidden && $("film").hidden && (!$("roll").hidden || !$("menu").hidden)) return [theme, LOUD[set.music] * (t.level ?? 1) * .85]; }
+  { const list = themes(), t = list[themeAt % (list.length || 1)];
+    if (t && set.music && !document.hidden && $("film").hidden && (!$("roll").hidden || !$("menu").hidden)) return [t.src, LOUD[set.music] * t.level * .85]; }
   if (!V || V.over || !set.music || document.hidden || !$("film").hidden || $("app").inert && !entered || $("play").hidden) return ["", 0];
   // a boss fight, or a fight with the Major, takes over from the section's track and starts its song from the top
   const f = V.fight && (MEDIA.boss || [])[V.fight.song], song = f && (f.file || f), key = song && !dud[song] ? V.fight.who + "|" + song : "";
@@ -1337,10 +1341,10 @@ function fade() {
     if (d.tail || d.to || d.v) busy = true;
     if (!d.tail) { d.v += Math.sign(d.to - d.v) * Math.min(Math.abs(d.to - d.v), .02); d.a.volume = Math.max(0, Math.min(1, d.v)); }
     if (d.tail ? d.a.ended : !d.to && !d.v) { d.tail = false; if (i !== cur) return rest(d); if (!d.a.paused) { keep(d); d.a.pause(); } return; }
-    if (i === cur && d.to && d.a.ended) { d.a.currentTime = 0; return go2(d); }   // the overlap didn't happen, so just start over
+    if (i === cur && d.to && d.a.ended) { if (nextTheme(d.src) !== d.src) { stopped[d.src] = 0; return music(); } d.a.currentTime = 0; return go2(d); }   // the overlap didn't happen, so just start over
     const left = d.a.duration - d.a.currentTime;
     if (i === cur && d.to && !d.a.paused && left < LAP && !decks[1 - i].src) {   // the tail plays out under the start of the next pass
-      const n = decks[1 - i]; n.a ||= new Audio(); n.a.src = n.src = d.src; n.a.currentTime = 0; n.v = d.v; n.to = d.to; d.tail = true; cur = 1 - i; go2(n);
+      const n = decks[1 - i], after = nextTheme(d.src); if (after !== d.src) stopped[d.src] = 0; n.a ||= new Audio(); n.a.src = n.src = after; n.a.currentTime = 0; n.v = d.v; n.to = d.to; d.tail = true; cur = 1 - i; go2(n);
     }
   });
   if (!busy) { clearInterval(fader); fader = 0; }
