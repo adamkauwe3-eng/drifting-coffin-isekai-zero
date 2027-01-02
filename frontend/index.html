@@ -1041,7 +1041,7 @@ const showCards = kinds => { const fresh = kinds.filter(k => (CARD[k] || SIGHT[k
 $("card").addEventListener("click", nextCard); window.showCards = showCards;
 $("card").querySelector("img").addEventListener("error", nextCard);   // a picture that won't load never traps the player behind it
 async function takeTurn(text) {
-  const had = new Set([...(V?.cards || []), ...(V?.met || [])]);
+  const had = new Set([...(V?.cards || []), ...(V?.met || [])]), inView = new Set((V?.enemies || []).map(e => e.kind));
   const stop = busy = new AbortController(), ooc = /^\s*[\[({*]*\s*o\.?o\.?c\b/i.test(text), node = paint({ you: text, out: "", ooc }), L = $("log");
   let mine = true, moved = false;
   for (const ev of ["pointerdown", "wheel", "keydown"]) L.addEventListener(ev, () => { mine = false; }, { signal: stop.signal, once: true, passive: true });
@@ -1060,6 +1060,7 @@ async function takeTurn(text) {
       const wait = Math.max(8000, Math.min(40000, String(entry.out || "").split(/\s+/).length * 300)), t = V.turn;
       setTimeout(() => { if (V?.over === "out" && V.turn === t && $("roll").hidden && $("menu").hidden && $("card").hidden) credits(); }, wait);
     }
+    voices([...new Set((V.enemies || []).map(e => e.kind).filter(k => k && !inView.has(k)))]);   // whatever has just come into view is heard
     showCards([...(V.met || []), ...(V.cards || [])].filter(k => !had.has(k)));
   } catch (e) {
     if (busy !== stop) return;
@@ -1338,7 +1339,26 @@ function cue() {                         // what should be playing right now, an
   const src = here.includes(decks[cur].src) ? decks[cur].src : here[0] || "";
   return [src, LOUD[set.music] * (level[src] ?? 1) * (V.place.decks.length > 1 ? .4 : 1) * ($("app").inert ? .5 : 1)];
 }
+// The ship's own sound, under everything in the game, and each enemy's sound as it comes into view. Both follow the Music setting.
+let actx = null, shipBuf = null, shipOn = null, shipGain = null, shipAsked = false; const lastVoice = {}, voicePool = {};
+function ship() {
+  const S = MEDIA.ship, src = S && (S.file || S), want = !!src && !!set.music && !!V && !V.over && $("menu").hidden && !$("play").hidden && !document.hidden && $("film").hidden;
+  if (want && !shipAsked) { shipAsked = true; try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); fetch(src).then(r => r.arrayBuffer()).then(b => actx.decodeAudioData(b)).then(b => { shipBuf = b; ship(); }).catch(() => {}); } catch {} }
+  if (!actx || !shipBuf) return;
+  if (want && actx.state === "suspended") actx.resume().catch(() => {});
+  if (want && !shipOn) { shipGain = actx.createGain(); shipGain.gain.value = 0; shipGain.connect(actx.destination); shipOn = actx.createBufferSource(); shipOn.buffer = shipBuf; shipOn.loop = true; shipOn.connect(shipGain); shipOn.start(); }
+  if (shipGain) shipGain.gain.setTargetAtTime(want ? LOUD[set.music] * (S.level ?? 1) : 0, actx.currentTime, .6);
+}
+function voices(kinds) {
+  if (!set.music || document.hidden) return;
+  kinds.filter(k => (MEDIA.voices?.[k] || []).length).slice(0, 3).forEach((k, i) => setTimeout(() => {
+    const list = MEDIA.voices[k]; let s; do s = list[Math.floor(Math.random() * list.length)]; while (list.length > 1 && s === lastVoice[k]); lastVoice[k] = s;
+    const src = s.file || s, a = (voicePool[src] ||= new Audio(src)); a.volume = Math.min(1, LOUD[set.music] * (s.level ?? 1) * .8); a.currentTime = 0; a.play().catch(() => {});
+  }, i * 900));
+}
+window.voices = voices;
 function music() {
+  ship();
   const [src, level] = cue(), now = decks[cur], cutOff = document.hidden || !$("film").hidden;
   if (src && src !== now.src) {
     now.to = 0; cur = 1 - cur; const d = decks[cur]; rest(d); d.src = src; d.v = 0; d.to = level;

@@ -20,6 +20,21 @@ const MEDIA = {
   // gun: one shot, played with each flash. alarm: the lamp's sweep. flicker: the lights dipping. An empty list is silent.
   // Write one as { file, level } to play it lower.
   sfx: { gun: ["media/gun-1.mp3", "media/gun-2.mp3", "media/gun-3.mp3", "media/gun-4.mp3", "media/gun-5.mp3", "media/gun-6.mp3"], alarm: [], flicker: [] },
+  // The ship itself: a loop that plays quietly under the game, all the way through. A WAV loops without a gap; an MP3 leaves one.
+  ship: { file: "media/ship-loop.wav", level: .5 },
+  // What each kind of enemy sounds like. One of a kind's sounds plays when that kind comes into view, never the same twice running.
+  voices: {
+    horde: ["media/sfx-turned-1.mp3"],
+    licker: ["media/sfx-licker-1.mp3", "media/sfx-licker-2.mp3"],
+    screamer: ["media/sfx-screamer-1.mp3", "media/sfx-screamer-2.mp3"],
+    tank: ["media/sfx-tank-1.mp3", "media/sfx-tank-2.mp3"],
+    boomer: ["media/sfx-boomer-1.mp3", "media/sfx-boomer-2.mp3"],
+    grabber: ["media/sfx-grabber-1.mp3", "media/sfx-grabber-2.mp3"],
+    goliath: ["media/sfx-goliath-1.mp3", "media/sfx-goliath-2.mp3"],
+    hunter: ["media/sfx-hunter-1.mp3", "media/sfx-hunter-2.mp3"],
+    choir: ["media/sfx-choir-1.mp3", "media/sfx-choir-2.mp3"],
+    legion: ["media/sfx-legion-1.mp3", "media/sfx-legion-2.mp3"],
+  },
   // The four boss fight songs. Each of the four bosses (not the Hunter) is dealt one for the whole run, no two the same,
   // and a fight with the Major gets one at random. Write one as { file, level } to play it lower.
   boss: ["media/boss-1.mp3", "media/boss-2.mp3", "media/boss-3.mp3", "media/boss-4.mp3"],
