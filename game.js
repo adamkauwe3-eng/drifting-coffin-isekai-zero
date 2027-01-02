@@ -698,6 +698,7 @@ const Game = (() => {
     function fall(e, gone) {
       e.n = 0;
       if (e.choir) return;
+      if (KIND[e.kind] && !(g.cards ||= []).includes(e.kind)) g.cards.push(e.kind);   // the first of its kind to go down this run: the page shows its card
       const boss = KIND[e.kind].boss, at = { room: e.room ?? g.room, x: e.x, y: e.y };
       if (!mob(e)) g.down++;
       if (!boss) return gone ? undefined : void g.bodies.push({ ...at, ...(e.kind === "boomer" && { wet: 1 }) });
@@ -2631,7 +2632,7 @@ const Game = (() => {
     return {
       seed: ship.seed, difficulty: ship.difficulty, turn: g.turn, over: g.over, face: facing(g).ahead, into: g.into, evac: !!g.evac, health: HEALTH[g.health], gear: carried(g).map(id => ({ name: called(g, id), state: loaded(g, id), locked: lockedOut(g, id) || shutOff(g, id) })), stuff: g.stuff.map(o => o.name + (g.junk[o.name] ? (g.junk[o.name].std ? ": standard" : ": improvised") : "")), magazines: g.magazines,
       keys: g.keys.map(k => k === "Command override" ? "Engineering keycard" : k), meds: Object.keys(KIT).filter(k => g.meds[k]).map(k => ({ name: k === "trauma" ? "trauma kit, uses left" : KIT[k].name, n: g.meds[k] })), wounds: g.wounds.map(w => INJURY[w.is].short(w.at)).reverse(), papers: g.papers.filter(k => k !== "orders").map(k => PAPER[k].name), searched: g.done.length, power: g.power ? (g.power.on ? "Main" : "Emergency") : "", chip: !g.chip ? "" : g.chipDown >= g.turn ? "out" : "in",
-      you: { room: g.room, x: g.x, y: g.y }, trail: g.trail,
+      you: { room: g.room, x: g.x, y: g.y }, trail: g.trail, cards: g.cards || [],
       // what the sign on the wall says, and who's along
       place: (r => { const t = ship.tiles[K(g.x, g.y)], h = !r && t.hall ? ship.halls[t.hall] : null; return h ? { name: "Connecting hall", decks: [h.a, h.b], area: `${areaName(ship, h.a)} to ${areaName(ship, h.b)}` } : { name: r ? r.name : "Main hall", decks: [r ? r.area : t.area], area: areaName(ship, r ? r.area : t.area) }; })(g.room === null ? null : ship.rooms[g.room]),
       spot: whereAt(ship, g).replace(/^the (long )?hall(, )?/, ""), ruler: ruler(ship, g),
