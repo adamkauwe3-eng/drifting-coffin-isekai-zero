@@ -12,6 +12,9 @@ const MEDIA = {
   // The manual's pages as pictures, by page number, 1 to 12. Tall ones, 3 wide by 4 high, PNG or WebP.
   // A page with a picture shows it, with the page's words kept underneath under "Read this page as text". A page without one shows the words.
   manual: { 1: "media/manual-01.png", 2: "media/manual-02.png", 3: "media/manual-03.png", 4: "media/manual-04.png", 5: "media/manual-05.png", 6: "media/manual-06.png", 7: "media/manual-07.png", 8: "media/manual-08.png", 9: "media/manual-09.png", 10: "media/manual-10.png", 11: "media/manual-11.png", 12: "media/manual-12.png" },
+  // The four boss fight songs. Each of the four bosses (not the Hunter) is dealt one for the whole run, no two the same,
+  // and a fight with the Major gets one at random. Write one as { file, level } to play it lower.
+  boss: ["media/boss-1.mp3", "media/boss-2.mp3", "media/boss-3.mp3", "media/boss-4.mp3"],
   music: {                          // one track for each section, by its number. MP3 or WAV. A section without one is quiet.
                                     // For a track that was mastered louder than the rest, write it as { file, level } to play it lower.
     1: "media/section-1.mp3",       // Crew Habitation

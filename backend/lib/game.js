@@ -1208,7 +1208,7 @@ const Game = (() => {
       ticks = Math.max(ticks, 1);
       if (gun) { const id = pick("gun"); if (!id) return say("You don't have a gun."); if (!spend(id)) return; }
       const sudden = !M.turned;
-      Object.assign(M, { turned: true, with: true, bond: 0, lead: 0 });
+      Object.assign(M, { turned: true, with: true, bond: 0, lead: 0, foe: g.turn });
       if (sudden) {                       // she doesn't leave working guns in the hands of somebody who just went for her
         const dead = carried(g).filter(x => shutOff(g, x)), shut = carried(g).filter(x => ITEM[x].gun && lockedOut(g, x)); g.cleared = false;
         if (dead.length || shut.length) say(`The Major's hand goes to ${w.their} wrist. ${[dead.length && `The ${list(dead.map(x => called(g, x)))} ${dead.length > 1 ? "go" : "goes"} dead`, shut.length && `the ${list(shut.map(x => called(g, x)))} ${shut.length > 1 ? "lock" : "locks"}`].filter(Boolean).join(", and ")}.`.replace(". the ", ". The "));
@@ -2635,6 +2635,15 @@ const Game = (() => {
       seed: ship.seed, difficulty: ship.difficulty, turn: g.turn, over: g.over, face: facing(g).ahead, into: g.into, evac: !!g.evac, health: HEALTH[g.health], gear: carried(g).map(id => ({ name: called(g, id), state: loaded(g, id), locked: lockedOut(g, id) || shutOff(g, id) })), stuff: g.stuff.map(o => o.name + (g.junk[o.name] ? (g.junk[o.name].std ? ": standard" : ": improvised") : "")), magazines: g.magazines,
       keys: g.keys.map(k => k === "Command override" ? "Engineering keycard" : k), meds: Object.keys(KIT).filter(k => g.meds[k]).map(k => ({ name: k === "trauma" ? "trauma kit, uses left" : KIT[k].name, n: g.meds[k] })), wounds: g.wounds.map(w => INJURY[w.is].short(w.at)).reverse(), papers: g.papers.filter(k => k !== "orders").map(k => PAPER[k].name), searched: g.done.length, power: g.power ? (g.power.on ? "Main" : "Emergency") : "", chip: !g.chip ? "" : g.chipDown >= g.turn ? "out" : "in",
       you: { room: g.room, x: g.x, y: g.y }, trail: g.trail, cards: g.cards || [],
+      // The fight that's on, for the music. Each of the four bosses keeps one song of the four all run, no two the same. The Hunter
+      // never gets one: it's an ambush that keeps coming back, not a fight. Against the Major, one of the four at random.
+      fight: (() => {
+        const seen = new Set(visible(ship, g).map(e => e.id)), M = g.major, four = ["goliath", "worms", "choir", "legion"];
+        const b = g.groups.find(e => four.includes(e.kind) && e.n > 0 && !e.choir && (seen.has(e.id) && (e.awake || e.kind === "choir") || e.room != null && e.room === g.room));
+        if (b) return { who: b.kind, song: S.dice(ship.seed + "/" + ship.difficulty + "/songs").shuffle([0, 1, 2, 3])[four.indexOf(b.kind)] };
+        if (M && M.turned && !M.dead && present(g)) return { who: "major", song: S.dice([ship.seed, ship.difficulty, "major song", M.foe || 0].join("/")).int(0, 3) };
+        return null;
+      })(),
       // what the sign on the wall says, and who's along
       place: (r => { const t = ship.tiles[K(g.x, g.y)], h = !r && t.hall ? ship.halls[t.hall] : null; return h ? { name: "Connecting hall", decks: [h.a, h.b], area: `${areaName(ship, h.a)} to ${areaName(ship, h.b)}` } : { name: r ? r.name : "Main hall", decks: [r ? r.area : t.area], area: areaName(ship, r ? r.area : t.area) }; })(g.room === null ? null : ship.rooms[g.room]),
       spot: whereAt(ship, g).replace(/^the (long )?hall(, )?/, ""), ruler: ruler(ship, g),

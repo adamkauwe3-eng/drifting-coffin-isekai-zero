@@ -1260,9 +1260,13 @@ $("link-drop").addEventListener("click", () => { Connect.drop(); linkUp(); linkN
 // Each section has its own track, named in media.js. It drops back in a long hall, gives way to the next section's when
 // the player gets there, and picks up where it left off when they come back. The end runs into the beginning again.
 const LAP = 4.5, LOUD = [0, .2, .45, .9], decks = [0, 1].map(() => ({ a: null, src: "", v: 0, to: 0 })), stopped = {}, dud = {};
-let cur = 0, fader = 0, held = false;
+let cur = 0, fader = 0, held = false, fought = "";
 function cue() {                         // what should be playing right now, and how loud
   if (!V || V.over || !set.music || document.hidden || !$("film").hidden || $("app").inert && !entered || $("play").hidden) return ["", 0];
+  // a boss fight, or a fight with the Major, takes over from the section's track and starts its song from the top
+  const f = V.fight && (MEDIA.boss || [])[V.fight.song], song = f && (f.file || f), key = song && !dud[song] ? V.fight.who + "|" + song : "";
+  if (key !== fought) { if (key) stopped[song] = 0; fought = key; }
+  if (key) return [song, LOUD[set.music] * (f.level ?? 1) * ($("app").inert ? .5 : 1)];
   const own = MEDIA.music || {}, level = {}, here = V.place.decks.map(n => own[n]).filter(Boolean).map(t => { const src = t.file || t; level[src] = t.level ?? 1; return src; }).filter(src => !dud[src]);
   const src = here.includes(decks[cur].src) ? decks[cur].src : here[0] || "";
   return [src, LOUD[set.music] * (level[src] ?? 1) * (V.place.decks.length > 1 ? .4 : 1) * ($("app").inert ? .5 : 1)];
