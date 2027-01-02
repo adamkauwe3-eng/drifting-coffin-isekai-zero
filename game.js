@@ -389,7 +389,9 @@ const Game = (() => {
   }
   function visible(ship, g) {            // which groups are in view right now
     const eyes = g.room === null || (g.hold && ship.rooms[g.room].host === undefined) ? new Set(sightline(ship, g, g.x, g.y).map(t => K(...t))) : new Set();
-    return g.groups.filter(e => !e.gone && e.n && (e.room !== null ? e.room === g.room || (!!e.spotted && away(g, e) <= CLEAR && eyes.has(K(e.x, e.y))) : eyes.has(K(e.x, e.y))));   // a Grabber you've made out can be seen in its doorway
+    // From inside a room, whatever stands in the hall right at its doorway is in view too, unless the door is held shut or built over.
+    const doorway = g.room !== null && !(g.barred >= g.turn) && !(g.walls || []).some(w => w.door && w.room === g.room);
+    return g.groups.filter(e => !e.gone && e.n && (e.room !== null ? e.room === g.room || (!!e.spotted && away(g, e) <= CLEAR && eyes.has(K(e.x, e.y))) : eyes.has(K(e.x, e.y)) || (doorway && e.x === g.x && e.y === g.y)));   // a Grabber you've made out can be seen in its doorway
   }
   const away = (g, e) => Math.abs(e.x - g.x) + Math.abs(e.y - g.y);
   const sight = (g, hall) => g.lit[hall] || g.halls[hall] === "burning" || (g.power?.on && g.halls[hall] !== "dark") ? 99 : g.halls[hall] === "dark" ? 2 : CLEAR;
