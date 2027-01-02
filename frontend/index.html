@@ -1359,6 +1359,24 @@ function voices(kinds, soft = 1) {
   }, i * 900));
 }
 window.voices = voices;
+// Now and then, something in the ship: a knock, a scrape, the hull taking strain. Only in the game, and quietly.
+{ let lastAmb = "";
+  const amb = () => {
+    const list = (MEDIA.ambient || []).filter(Boolean);
+    if (list.length && set.music && V && !V.over && $("menu").hidden && !$("play").hidden && !document.hidden && $("film").hidden && $("card").hidden) {
+      let s; do s = list[Math.floor(Math.random() * list.length)]; while (list.length > 1 && s === lastAmb); lastAmb = s;
+      const src = s.file || s, a = (voicePool[src] ||= new Audio(src)); a.volume = Math.min(1, LOUD[set.music] * (s.level ?? 1) * .55); a.currentTime = 0; a.play().catch(() => {});
+    }
+    setTimeout(amb, (25 + Math.random() * 50) * 1000);
+  };
+  setTimeout(amb, (15 + Math.random() * 25) * 1000); }
+// The buttons' own sounds: one for going back, one for confirming, one for anything else that's picked.
+{ const ui = {}, tick = k => { const src = MEDIA.ui?.[k]; if (!src || !set.music) return; const a = (ui[k] ||= new Audio(src)); a.volume = Math.min(1, LOUD[set.music] * 1.3); a.currentTime = 0; a.play().catch(() => {}); };
+  document.addEventListener("click", e => {
+    const b = e.target.closest?.("button,a.linkbtn,a.link-row,label.choice,select,summary"); if (!b || b.disabled || b.id === "card" || b.id === "send") return;
+    if (!b.closest("#menu,#bar,#roll")) return;
+    tick(b.id === "m-back" || b.dataset?.open === "m-home" || /^\s*(Back|Cancel|Skip)\s*$/i.test(b.textContent) ? "back" : b.type === "submit" || ["go-on", "new", "share-off"].includes(b.id) ? "confirm" : "select");
+  }, true); }
 function music() {
   ship();
   const [src, level] = cue(), now = decks[cur], cutOff = document.hidden || !$("film").hidden;

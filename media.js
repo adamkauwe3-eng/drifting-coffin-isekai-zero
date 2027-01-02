@@ -18,9 +18,13 @@ const MEDIA = {
   // Sounds for the main menu's lights. A list is variations of one sound, and one is picked each time, never the same twice running.
   // gun: one shot, played with each flash. alarm: the lamp's sweep. flicker: the lights dipping. An empty list is silent.
   // Write one as { file, level } to play it lower.
-  sfx: { gun: ["media/gun-1.mp3", "media/gun-2.mp3", "media/gun-3.mp3", "media/gun-4.mp3", "media/gun-5.mp3", "media/gun-6.mp3"], alarm: [], flicker: [] },
+  sfx: { gun: ["media/gun-1.mp3", "media/gun-2.mp3", "media/gun-3.mp3", "media/gun-4.mp3", "media/gun-5.mp3", "media/gun-6.mp3"], alarm: [], flicker: ["media/amb-electrical-short.mp3"] },
   // The ship itself: a loop that plays quietly under the game, all the way through. A WAV loops without a gap; an MP3 leaves one.
   ship: { file: "media/ship-loop.wav", level: .5 },
+  // The ship settling and things moving in it, out of sight. One plays now and then during the game, at no fixed beat, quietly.
+  ambient: ["media/amb-behind-wall.mp3", "media/amb-vent-scrape.mp3", "media/amb-bulkhead-cycle.mp3", "media/amb-deck-steps.mp3", "media/amb-distant-knock.mp3", "media/amb-electrical-short.mp3", "media/amb-hull-strain.mp3"],
+  // The buttons: going back, confirming, and picking anything else.
+  ui: { back: "media/ui-back.wav", confirm: "media/ui-confirm.wav", select: "media/ui-select.wav" },
   // What each kind of enemy sounds like. One of a kind's sounds plays when that kind comes into view, and more quietly
   // when it's only heard (a hearing mark on the map), never the same twice running.
   voices: {
