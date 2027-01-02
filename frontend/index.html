@@ -36,10 +36,14 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
 </style>
 <style>
 /* The main menu: the same evacuation plan at night, seen from outside. One palette in both themes. */
-#fx{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}#fx i{position:absolute;inset:0;opacity:0}
-#fx-red{background:radial-gradient(70vmax 60vmax at var(--x,0%) var(--y,30%),#ff1c1c66,#d0101022 45%,#0000 70%);mix-blend-mode:screen}
-#fx-gun{background:radial-gradient(46vmax 46vmax at var(--x,100%) var(--y,0%),#fff3d0cc,#ffb45a66 28%,#ff7a2a1f 52%,#0000 72%);mix-blend-mode:screen}
-#fx-dim{background:#000}
+#fx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;transition:opacity .5s}#fx i{position:absolute;inset:0;opacity:0;background:center/cover no-repeat}
+#menu:not(:has(#m-home:not([hidden]))) #fx{opacity:0}
+#fx .bg{filter:brightness(.3) saturate(.75);transition:opacity 2.6s ease-in-out}#fx .bg.on{opacity:1}
+#fx b{position:absolute;inset:0;background:linear-gradient(#0B0D0C99,#0B0D0C33 22%,#0B0D0C66 48%,#0B0D0Ccc 78%)}
+#fx-red,#fx-gun{background-image:var(--glow),var(--pic,none)!important;background-size:cover!important;background-position:center,var(--at,center)!important}
+#fx-red{--glow:radial-gradient(70vmax 60vmax at var(--x,0%) var(--y,30%),#ff1c1c8c,#d0101040 45%,#0000 70%);background-blend-mode:normal;filter:sepia(1) saturate(7) hue-rotate(-38deg) brightness(.95);-webkit-mask-image:radial-gradient(95vmax 80vmax at var(--x,0%) var(--y,30%),#000 12%,#0000 72%);mask-image:radial-gradient(95vmax 80vmax at var(--x,0%) var(--y,30%),#000 12%,#0000 72%)}
+#fx-gun{--glow:radial-gradient(46vmax 46vmax at var(--x,100%) var(--y,0%),#fff3d0b0,#ffb45a4d 30%,#0000 66%);filter:brightness(1.35) sepia(.3);-webkit-mask-image:radial-gradient(85vmax 85vmax at var(--x,100%) var(--y,0%),#000 10%,#0000 74%);mask-image:radial-gradient(85vmax 85vmax at var(--x,100%) var(--y,0%),#000 10%,#0000 74%)}
+#fx-dim{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:#000}
 #menu{--glow:var(--green);position:fixed;inset:0;z-index:5;overflow:hidden auto;overscroll-behavior:contain;background:#090E0B;color:var(--text)}
 .sky{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .sky img{width:100%;height:100%;object-fit:cover}
@@ -122,7 +126,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
 @media(max-height:560px){#menu #m-home h2{font-size:34px}}
 </style>
 <section id="menu" aria-label="Main menu">
-  <div id="fx" aria-hidden="true"><i id="fx-red"></i><i id="fx-gun"></i><i id="fx-dim"></i></div>
+  <div id="fx" aria-hidden="true"><i class="bg"></i><i class="bg"></i><i id="fx-red"></i><i id="fx-gun"></i><b></b></div><i id="fx-dim" aria-hidden="true"></i>
   <div class="sky" id="sky" aria-hidden="true"><svg id="adrift"></svg></div>
   <div class="sheet" id="m-home">
     <header id="m-top"><button id="m-back" aria-label="Back to the game" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button><p id="sys"></p><i aria-hidden="true"></i></header>
@@ -1104,7 +1108,7 @@ $("link-on").addEventListener("click", () => { first = false; sheet("m-new"); })
 // One way to start: the picture when there is one, and the plain button when there isn't. With a run going, the picture only plays the opening.
 function front() {
   const pic = !!(MEDIA.opening && MEDIA.still), on = middle();
-  $("go-new").hidden = pic && !on; $("push").querySelector("span").textContent = on ? "Watch the opening" : "Push to start"; $("push").setAttribute("aria-label", on ? "Watch the opening" : "Push to start");
+  $("go-new").hidden = false; $("push").querySelector("span").textContent = on ? "Watch the opening" : "Push to start"; $("push").setAttribute("aria-label", on ? "Watch the opening" : "Push to start");
 }
 home.addEventListener("keydown", e => {
   if (e.key === "Escape") { if ($("m-home").hidden) { first = false; sheet("m-home"); } else if (middle()) closeMenu(); }
@@ -1188,7 +1192,7 @@ if (MEDIA.logo) {                      // the lettering from the title card. If 
 }
 // "Push to start": the opening once a visit, then on to a new game. With a run going it plays the opening and comes back here
 if (MEDIA.opening && MEDIA.still) {
-  $("push").querySelector("img").src = MEDIA.still; $("push").hidden = false; $("m-home").classList.add("pic");
+  $("push").hidden = true;   // the cover picture is gone: the opening plays when a game starts, and the menu has its own pictures behind it
   $("push").addEventListener("click", async () => { if (middle()) { await play().done; return sheet("m-home"); } if (!seen && (Connect.inside || Connect.on)) await play().done; toNew(); });
 }
 $("go-film").hidden = !MEDIA.opening || !!MEDIA.still; $("go-film").addEventListener("click", () => play());
@@ -1212,6 +1216,7 @@ function lights() {
 
 // ---------- settings, kept in this browser ----------
 let set = { read: 17, code: true, fx: true, music: 2 };
+window.menuSound = () => set.music ? LOUD[set.music] : 0; window.menuFx = () => !!set.fx;
 try { set = { ...set, ...JSON.parse(localStorage.getItem("coffin-settings")) }; } catch {}
 function settings() {
   document.documentElement.style.setProperty("--read", ([17, 20, 23].includes(+set.read) ? set.read : [17, 20, 23].includes(set.read + 1) ? ++set.read : (set.read = 17)) + "px"); document.body.classList.toggle("plainly", !set.code); document.body.classList.toggle("steady", !set.fx);
@@ -1464,30 +1469,53 @@ if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
 })();
 
 // ---------- the main menu's light ----------
-// Things going on out of sight: an alarm lamp turning somewhere off one edge, gunfire lighting a corner, the lights dipping.
-// Each comes now and then at no fixed beat, only while the main menu's first page is up, and never for a player who asked for less motion.
+// Behind the main menu, every picture of the ship in turn, dimmed, each fading into the next. Things go on out of sight: an alarm lamp
+// turning off one edge, gunfire lighting a corner, the lights dipping. The lamp and the shots light up the picture where they fall.
+// Each comes now and then at no fixed beat, only while the menu's first page is up, and never for a player who asked for less motion.
 (() => {
-  const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion:reduce)");
-  const red = $("fx-red"), gun = $("fx-gun"), dim = $("fx-dim"), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
-  const up = () => !$("menu").hidden && !$("m-home").hidden && !document.hidden && !calm.matches && $("card").hidden;
-  const again = (fn, a, b) => setTimeout(() => { if (up()) fn(); again(fn, a, b); }, rnd(a, b) * 1000);
-  const alarm = () => {            // a lamp off one side: three or four slow sweeps of red across that edge
+  const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion:reduce)"), M = typeof MEDIA !== "undefined" ? MEDIA : {};
+  const fx = $("fx"), red = $("fx-red"), gun = $("fx-gun"), dim = $("fx-dim"), layers = [...fx.querySelectorAll(".bg")], rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const up = () => !$("menu").hidden && !$("m-home").hidden && !document.hidden && $("card").hidden && $("film").hidden;
+  const lit = () => up() && !calm.matches && (window.menuFx?.() ?? true);
+  const again = (fn, a, b) => setTimeout(() => { if (lit()) fn(); again(fn, a, b); }, rnd(a, b) * 1000);
+  // the pictures: every room and hall, and every enemy met in its place, shuffled, a new one about every ten seconds
+  const pics = []; const add = p => { if (!p) return; if (Array.isArray(p)) return p.forEach(add); const f = p.file || p; if (typeof f === "string" && !pics.some(q => q.f === f)) pics.push({ f, x: p.x ?? 50 }); };
+  Object.values(M.scenes || {}).forEach(add); (M.sights || []).forEach(add); pics.sort(() => Math.random() - .5);
+  let at = -1, top = 0;
+  const next = () => {
+    if (!pics.length || !up()) return;
+    const p = pics[at = (at + 1) % pics.length], i = new Image();
+    i.onload = () => { top = 1 - top; const l = layers[top]; l.style.backgroundImage = `url("${p.f}")`; l.style.backgroundPosition = p.x + "% 50%"; l.classList.add("on"); layers[1 - top].classList.remove("on");
+      setTimeout(() => { fx.style.setProperty("--pic", `url("${p.f}")`); fx.style.setProperty("--at", p.x + "% 50%"); }, calm.matches ? 0 : 1300); };
+    i.onerror = () => { pics.splice(at--, 1); next(); };
+    i.src = p.f;
+  };
+  next(); setInterval(next, 10000); new MutationObserver(() => { if (at < 0 || !layers[top].classList.contains("on")) next(); }).observe($("menu"), { attributes: true, attributeFilter: ["hidden"] });
+  // sounds: one of a sound's variations each time, never the same twice running. Quiet until the player has touched the page, as browsers insist
+  const last = {}, pool = {};
+  const sound = (kind, soft = 1) => {
+    const list = (M.sfx?.[kind] || []).filter(Boolean), vol = window.menuSound?.() ?? 0; if (!list.length || !vol) return;
+    let s; do s = pick(list); while (list.length > 1 && s === last[kind]); last[kind] = s;
+    const src = s.file || s, a = (pool[src] ||= []).find(x => x.paused || x.ended) || pool[src][pool[src].push(new Audio(src)) - 1];
+    a.volume = Math.min(1, vol * (s.level ?? 1) * soft); a.currentTime = 0; a.play().catch(() => {});
+  };
+  const alarm = () => {            // a lamp off one side: a few slow sweeps of red across that edge
     const [x, y] = pick([["-8%", "22%"], ["108%", "30%"], ["-8%", "78%"], ["108%", "70%"], ["30%", "-10%"]]), n = pick([3, 4, 5]);
-    red.style.setProperty("--x", x); red.style.setProperty("--y", y);
-    red.animate([{ opacity: 0 }, { opacity: rnd(.5, .85), offset: .35 }, { opacity: 0 }], { duration: 1150, iterations: n, easing: "ease-in-out" });
+    red.style.setProperty("--x", x); red.style.setProperty("--y", y); sound("alarm");
+    red.animate([{ opacity: 0 }, { opacity: rnd(.6, .95), offset: .35 }, { opacity: 0 }], { duration: 1150, iterations: n, easing: "ease-in-out" });
   };
-  const shots = () => {            // a burst round a corner: a few hard flashes, unevenly spaced, in one corner only
-    const [x, y] = pick([["104%", "-4%"], ["-4%", "-4%"], ["104%", "104%"], ["-4%", "104%"], ["106%", "50%"], ["-6%", "46%"]]), n = pick([1, 2, 3, 3, 4]);
+  const shots = () => {            // a burst round a corner: a few hard flashes, unevenly spaced, in one corner only, a shot with each
+    const [x, y] = pick([["104%", "-4%"], ["-4%", "-4%"], ["104%", "104%"], ["-4%", "104%"], ["106%", "50%"], ["-6%", "46%"]]), n = pick([1, 2, 3, 3, 4]), far = rnd(.45, 1);
     gun.style.setProperty("--x", x); gun.style.setProperty("--y", y);
-    let t = 0; for (let i = 0; i < n; i++) { setTimeout(() => gun.animate([{ opacity: rnd(.55, 1) }, { opacity: .12, offset: .35 }, { opacity: 0 }], { duration: rnd(130, 210), easing: "ease-out" }), t); t += rnd(170, 420); }
+    let t = 0; for (let i = 0; i < n; i++) { setTimeout(() => { if (!up()) return; sound("gun", far * rnd(.8, 1)); gun.animate([{ opacity: rnd(.6, 1) }, { opacity: .14, offset: .35 }, { opacity: 0 }], { duration: rnd(140, 230), easing: "ease-out" }); }, t); t += rnd(170, 420); }
   };
-  const dip = () => {              // the lights catch: one or two short dips, barely there
-    const n = pick([1, 2, 2, 3]), f = [{ opacity: 0 }]; for (let i = 0; i < n; i++) f.push({ opacity: rnd(.1, .26) }, { opacity: 0 });
-    dim.animate(f, { duration: n * rnd(90, 150) + 80, easing: "steps(" + (f.length - 1) + ",end)" });
+  const dip = () => {              // the lights catch: one to three short dips
+    const n = pick([1, 2, 2, 3]), f = [{ opacity: 0 }]; for (let i = 0; i < n; i++) f.push({ opacity: rnd(.12, .3) }, { opacity: 0 });
+    sound("flicker"); dim.animate(f, { duration: n * rnd(90, 150) + 80, easing: "steps(" + (f.length - 1) + ",end)" });
   };
-  window.menuLight = { alarm, shots, dip };
+  window.menuLight = { alarm, shots, dip, next, pics };
   again(alarm, 9, 22); again(shots, 13, 34); again(dip, 8, 24);
-  setTimeout(() => { if (up()) alarm(); }, 2500);
+  setTimeout(() => { if (lit()) alarm(); }, 2500);
 })();
 </script>
 </body>

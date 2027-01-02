@@ -15,6 +15,10 @@ const MEDIA = {
   // The songs on the main menu, and under the log as it rolls at the end of a run. The first one opens, and each gives way to
   // the next when it ends, round and round. Write one as { file, level } to play it lower.
   theme: ["media/boss-1.mp3", "media/boss-2.mp3", "media/boss-3.mp3", "media/boss-4.mp3"],
+  // Sounds for the main menu's lights. A list is variations of one sound, and one is picked each time, never the same twice running.
+  // gun: one shot, played with each flash. alarm: the lamp's sweep. flicker: the lights dipping. An empty list is silent.
+  // Write one as { file, level } to play it lower.
+  sfx: { gun: ["media/gun-1.mp3", "media/gun-2.mp3", "media/gun-3.mp3", "media/gun-4.mp3", "media/gun-5.mp3", "media/gun-6.mp3"], alarm: [], flicker: [] },
   // The four boss fight songs. Each of the four bosses (not the Hunter) is dealt one for the whole run, no two the same,
   // and a fight with the Major gets one at random. Write one as { file, level } to play it lower.
   boss: ["media/boss-1.mp3", "media/boss-2.mp3", "media/boss-3.mp3", "media/boss-4.mp3"],
