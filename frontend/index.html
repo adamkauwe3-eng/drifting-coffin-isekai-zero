@@ -1559,7 +1559,15 @@ if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
     const n = pick([1, 2, 2, 3]), f = [{ opacity: 0 }]; for (let i = 0; i < n; i++) f.push({ opacity: rnd(.12, .3) }, { opacity: 0 });
     sound("flicker"); dim.animate(f, { duration: n * rnd(90, 150) + 80, easing: "steps(" + (f.length - 1) + ",end)" });
   };
-  window.menuLight = { alarm, shots, dip, next, pics };
+  // and now and then something is heard from deeper in the ship: one of the enemies, or the ship itself, far off
+  let heardLast = "";
+  const noise = () => {
+    const vol = window.menuSound?.() ?? 0, list = [...Object.values(M.voices || {}).flat(), ...(M.ambient || [])].filter(Boolean); if (!vol || !list.length) return;
+    let s; do s = pick(list); while (list.length > 1 && s === heardLast); heardLast = s;
+    const src = s.file || s, a = (pool[src] ||= [new Audio(src)])[0]; a.volume = Math.min(1, vol * (s.level ?? 1) * rnd(.3, .55)); a.currentTime = 0; a.play().catch(() => {});
+  };
+  const often = (fn, a, b) => setTimeout(() => { if (up()) fn(); often(fn, a, b); }, rnd(a, b) * 1000); often(noise, 14, 38);
+  window.menuLight = { alarm, shots, dip, next, pics, noise };
   again(alarm, 9, 22); again(shots, 13, 34); again(dip, 8, 24);
   setTimeout(() => { if (lit()) alarm(); }, 2500);
 })();
