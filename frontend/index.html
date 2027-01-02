@@ -66,6 +66,17 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
 .choice span{color:var(--soft);font-size:15px}.choice b{display:block;color:var(--text);font-size:16px}
 .man-art{display:block;width:100%;height:auto;border:1px solid var(--line)}.man-page details{margin-top:10px}.man-page summary{font:14px/1.4 var(--mono);color:var(--soft);cursor:pointer}#m-help h4{margin:16px 0 6px;font:700 14px/1.4 var(--mono);color:var(--green)}.man-page>p{margin:6px 0}.man-page a{color:var(--hot)}.man-t{width:100%;border-collapse:collapse;margin:6px 0 8px;font-size:15px}#m-help .man-t th,#m-help .man-t td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top;width:auto;white-space:normal}#m-help .man-t{table-layout:auto}.man-t th{font:700 13px/1.35 var(--mono);color:var(--green);background:var(--panel)}#links-list{display:grid;gap:8px}.link-row{display:block;padding:10px 12px;border:1px solid var(--line);background:var(--panel);color:var(--text);text-decoration:none}.link-row b{display:block;font:700 15px/1.4 var(--mono);color:var(--green)}.link-row small{display:block;color:var(--soft)}#links-note{font-size:14px;color:var(--soft)}#man-nav{display:grid;gap:6px}#man-nav button{text-align:left}#man-where{margin:0;font:14px/1.4 var(--mono);color:var(--soft)}#m-help h3{margin:0 0 6px;font:700 17px/1.3 var(--mono);color:var(--green)}#m-help dl{gap:2px}#m-help dt:not(:first-child){margin-top:14px}#m-help dt,#menu legend{font-family:var(--mono);font-size:14px;color:var(--green)}#m-help dd{color:var(--text)}#m-warn,#m-oops{font-weight:700;color:var(--warn)}#m-oops{color:var(--red)}
 #sys{position:absolute;top:20px;left:20px;white-space:pre-line;font:400 12px/1.5 var(--mono);text-transform:uppercase;color:var(--pale);text-shadow:0 0 4px #090E0B,0 0 4px #090E0B}#m-wait{font-family:var(--mono);font-size:14px;color:var(--green)}#m-oops{white-space:pre-line}#m-oops:empty,#m-warn:empty{display:none}
+/* the end of a run: every log entry in order, rolling up like credits, and how it ended last */
+#roll{position:fixed;inset:0;z-index:8;overflow:hidden auto;overscroll-behavior:contain;background:#050606;color:#ECEDE6;scrollbar-width:none}#roll::-webkit-scrollbar{display:none}#roll:focus-visible{outline:0}
+#roll-in{width:min(100%,620px);margin:auto;padding:100vh 26px 46vh;padding-top:100dvh}
+#roll-in h3{margin:0 0 10px;font:400 clamp(30px,9vw,46px)/1 var(--logo);letter-spacing:.02em;text-align:center;color:#ECEDE6}
+#roll-in .sub{margin:0 0 30vh;text-align:center;font:400 12.5px/1.6 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--hot)}
+.roll-e{margin:0 0 22vh}.roll-e b{display:block;margin:0 0 14px;text-align:center;font:400 12.5px/1.3 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--hot)}
+.roll-e p{font:500 var(--read,17px)/1.75 "Montserrat","Atkinson Hyperlegible",Verdana,sans-serif;white-space:pre-line}
+.roll-e.last b{font-size:14px;color:#fff}.roll-e.last{margin-bottom:12vh}
+#roll-end{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#roll-skip{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:40px;background:#050606cc;color:#fff;border-color:#fff6}#roll.done #roll-skip{display:none}
+@media (prefers-reduced-motion:reduce){#roll-in{padding-top:12vh}}
 #film{position:fixed;inset:0;z-index:9;background:#000}#film video{width:100%;height:100%;object-fit:contain}
 #film-wait{position:absolute;left:20px;bottom:calc(32px + env(safe-area-inset-bottom,0px));font:400 14px/1.5 var(--mono);color:var(--green)}
 #film button{position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#000a;color:#fff;border-color:#fff}
@@ -417,6 +428,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
     <div class="row"><button class="main" id="link-go">Save and test</button><button type="button" id="link-on" hidden>Play without one</button><button type="button" id="link-forget" hidden>Forget key</button><button type="button" id="link-drop" hidden>Disconnect</button><button type="button" data-open="m-home">Back</button></div>
   </form>
 </section>
+<div id="roll" hidden tabindex="0" aria-label="The Chief's log, from the first entry to the last"><div id="roll-in"></div><button type="button" id="roll-skip">Skip</button></div>
 <div id="film" hidden><video playsinline preload="none"></video><p class="wait live" id="film-wait">Loading the opening</p><button>Skip</button></div>
 <div id="app" inert>
 <style>
@@ -952,10 +964,35 @@ function more(el, t) {                   // for testing: how the move was read a
   for (const line of [t.read && "Read as: " + t.read, ...t.events, ...(t.rolls || []), ...(t.wrote || []).map(w => "The writer. " + w), "kept" in t && "The checker. " + (!t.kept ? "It didn't answer, so nothing went on record." : t.kept.length ? t.kept.map(k => k[0].toUpperCase() + k.slice(1)).join(". ") + "." : "Nothing new.")].filter(Boolean)) { const li = document.createElement("li"); li.textContent = line; ul.append(li); }
   if (old) { d.open = old.open; old.replaceWith(d); } else el.append(d);
 }
+// The end of a run. Every entry of the Chief's log in order, first to last, rolls up the screen like credits, and the last
+// thing on it is the entry written when the run ended. Touching it stops the roll so it can be read by hand.
+let rolling = 0;
+async function credits() {
+  const list = Engine.entries && await Engine.entries(); if (!list || !list.length) return false;
+  const box = $("roll"), inner = $("roll-in"), mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  inner.replaceChildren(mk("h3", "", "Drifting Coffin"), mk("p", "sub", "The Chief's log"));
+  list.forEach((e, i) => { const last = i === list.length - 1, d = mk("div", "roll-e" + (last ? " last" : "")); d.append(mk("b", "", last ? "How it ended" : "Entry " + e.n), mk("p", "", e.text)); inner.append(d); });
+  const end = mk("div", ""); end.id = "roll-end"; const shut = () => { cancelAnimationFrame(rolling); rolling = 0; box.hidden = true; box.classList.remove("done"); music(); };
+  const btn = (t, main, go) => { const b = mk("button", main ? "main" : "", t); b.type = "button"; b.onclick = go; end.append(b); };
+  btn("Main menu", true, () => { shut(); openMenu(); }); btn("Back to the run", false, shut); inner.append(end);
+  box.hidden = false; box.classList.remove("done"); box.scrollTop = 0; box.focus({ preventScroll: true }); music();
+  const still = matchMedia("(prefers-reduced-motion:reduce)").matches, max = () => box.scrollHeight - box.clientHeight;
+  let auto = !still, at = 0, then = 0;
+  const done = () => { auto = false; box.classList.add("done"); };
+  const step = now => { if (box.hidden) return; if (auto) { at += Math.min(.1, (now - (then || now)) / 1000) * 20; box.scrollTop = at; if (at >= max() - 1) done(); } then = now; rolling = requestAnimationFrame(step); };
+  // a touch, the wheel or a key hands it over to the reader; the roll picks up again from wherever they leave it
+  const hold = () => { auto = false; }, go = () => { if (box.classList.contains("done") || still) return; at = box.scrollTop; if (at >= max() - 1) return done(); auto = true; };
+  box.onpointerdown = hold; box.onwheel = () => { hold(); clearTimeout(box._t); box._t = setTimeout(go, 1400); }; box.onpointerup = box.onpointercancel = () => { clearTimeout(box._t); box._t = setTimeout(go, 1400); };
+  box.onkeydown = e => { if (e.key === "Escape") shut(); else if (e.key === " ") { e.preventDefault(); auto ? hold() : go(); } };
+  $("roll-skip").onclick = () => { hold(); box.scrollTop = at = max(); done(); };
+  if (still) box.classList.add("done"); rolling = requestAnimationFrame(step);
+  return true;
+}
+window.credits = credits;
 function finish(el) {
   const row = document.createElement("div"), b = (text, main, go) => { const x = document.createElement("button"); x.textContent = text; if (main) x.className = "main"; x.onclick = go; row.append(x); };
   row.className = "end"; const { seed, difficulty } = V;
-  b("New ship", true, () => begin({ diff: difficulty })); b("Main menu", false, () => openMenu()); if (Engine.tools) b("Try this ship again", false, () => begin({ seed, diff: difficulty }));
+  b("New ship", true, () => begin({ diff: difficulty })); b("Main menu", false, () => openMenu()); if (Engine.entries) b("The log, start to finish", false, () => credits()); if (Engine.tools) b("Try this ship again", false, () => begin({ seed, diff: difficulty }));
   el.append(row);
 }
 function show({ view, log }) {           // a whole run, fresh or picked up again
@@ -1001,6 +1038,10 @@ async function takeTurn(text) {
     if (entry.events) more(node.el, entry);
     if (V.over) finish(node.el);
     if (mine) L.scrollTop = node.el.offsetTop - L.offsetTop - 10;
+    if (V.over === "out") {   // beaten: leave time to read the last passage, then roll the log. The button under it starts it at once
+      const wait = Math.max(8000, Math.min(40000, String(entry.out || "").split(/\s+/).length * 300)), t = V.turn;
+      setTimeout(() => { if (V?.over === "out" && V.turn === t && $("roll").hidden && $("menu").hidden && $("card").hidden) credits(); }, wait);
+    }
     showCards((V.cards || []).filter(k => !had.has(k)));
   } catch (e) {
     if (busy !== stop) return;
@@ -1262,6 +1303,9 @@ $("link-drop").addEventListener("click", () => { Connect.drop(); linkUp(); linkN
 const LAP = 4.5, LOUD = [0, .2, .45, .9], decks = [0, 1].map(() => ({ a: null, src: "", v: 0, to: 0 })), stopped = {}, dud = {};
 let cur = 0, fader = 0, held = false, fought = "";
 function cue() {                         // what should be playing right now, and how loud
+  // the menu's own song: on the main menu, and under the log as it rolls at the end
+  { const t = MEDIA.theme, theme = t && (t.file || t);
+    if (theme && !dud[theme] && set.music && !document.hidden && $("film").hidden && (!$("roll").hidden || !$("menu").hidden)) return [theme, LOUD[set.music] * (t.level ?? 1) * .85]; }
   if (!V || V.over || !set.music || document.hidden || !$("film").hidden || $("app").inert && !entered || $("play").hidden) return ["", 0];
   // a boss fight, or a fight with the Major, takes over from the section's track and starts its song from the top
   const f = V.fight && (MEDIA.boss || [])[V.fight.song], song = f && (f.file || f), key = song && !dud[song] ? V.fight.who + "|" + song : "";
