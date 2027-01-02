@@ -2443,7 +2443,7 @@ const Game = (() => {
       if (ids.has(e.id)) { e.sight = { room: e.room, x: e.x, y: e.y, turn: g.turn }; continue; }
       if (e.sight && (e.sight.room !== null ? e.sight.room === g.room : eyes.has(K(e.sight.x, e.sight.y)))) { const s = e.sight; e.sight = null; if (s.room === null && !g.over) lostNow(e, s); }
       else if (e.sight && sawAt.has(e.id) && !g.over) lostNow(e, e.sight);
-      if (((e.awake && !e.set) || e.seek) && far[K(e.x, e.y)] <= 10) { const t = d.pick(floor.filter(t => Math.abs(t.x - e.x) + Math.abs(t.y - e.y) <= 2)); if (t) g.sounds.push({ x: t.x, y: t.y }); }
+      if (((e.awake && !e.set) || e.seek) && far[K(e.x, e.y)] <= 10) { const t = d.pick(floor.filter(t => Math.abs(t.x - e.x) + Math.abs(t.y - e.y) <= 2)); if (t) g.sounds.push({ x: t.x, y: t.y, kind: e.kind }); }
     }
     if (!g.over && g.sounds.length) {
       const n = g.sounds.reduce((a, b) => far[K(b.x, b.y)] < far[K(a.x, a.y)] ? b : a), at = bearing(g, n.x, n.y);

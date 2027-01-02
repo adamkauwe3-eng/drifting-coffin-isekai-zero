@@ -21,9 +21,11 @@ const MEDIA = {
   sfx: { gun: ["media/gun-1.mp3", "media/gun-2.mp3", "media/gun-3.mp3", "media/gun-4.mp3", "media/gun-5.mp3", "media/gun-6.mp3"], alarm: [], flicker: [] },
   // The ship itself: a loop that plays quietly under the game, all the way through. A WAV loops without a gap; an MP3 leaves one.
   ship: { file: "media/ship-loop.wav", level: .5 },
-  // What each kind of enemy sounds like. One of a kind's sounds plays when that kind comes into view, never the same twice running.
+  // What each kind of enemy sounds like. One of a kind's sounds plays when that kind comes into view, and more quietly
+  // when it's only heard (a hearing mark on the map), never the same twice running.
   voices: {
-    horde: ["media/sfx-turned-1.mp3"],
+    horde: ["media/sfx-turned-1.mp3", "media/sfx-turned-2.mp3"],
+    worms: ["media/sfx-worms-1.mp3", "media/sfx-worms-2.mp3"],
     licker: ["media/sfx-licker-1.mp3", "media/sfx-licker-2.mp3"],
     screamer: ["media/sfx-screamer-1.mp3", "media/sfx-screamer-2.mp3"],
     tank: ["media/sfx-tank-1.mp3", "media/sfx-tank-2.mp3"],

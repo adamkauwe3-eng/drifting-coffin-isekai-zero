@@ -1060,7 +1060,9 @@ async function takeTurn(text) {
       const wait = Math.max(8000, Math.min(40000, String(entry.out || "").split(/\s+/).length * 300)), t = V.turn;
       setTimeout(() => { if (V?.over === "out" && V.turn === t && $("roll").hidden && $("menu").hidden && $("card").hidden) credits(); }, wait);
     }
-    voices([...new Set((V.enemies || []).map(e => e.kind).filter(k => k && !inView.has(k)))]);   // whatever has just come into view is heard
+    { const seenNow = [...new Set((V.enemies || []).map(e => e.kind).filter(k => k && !inView.has(k)))];   // whatever has just come into view is heard
+      const heard = [...new Set((V.sounds || []).map(m => m.kind).filter(k => k && !seenNow.includes(k) && !(V.enemies || []).some(e => e.kind === k)))];   // and whatever left a hearing mark, out of sight, more quietly
+      voices(seenNow); if (heard.length) setTimeout(() => voices(heard.slice(0, 2), .45), seenNow.length * 900); }
     showCards([...(V.met || []), ...(V.cards || [])].filter(k => !had.has(k)));
   } catch (e) {
     if (busy !== stop) return;
@@ -1349,11 +1351,11 @@ function ship() {
   if (want && !shipOn) { shipGain = actx.createGain(); shipGain.gain.value = 0; shipGain.connect(actx.destination); shipOn = actx.createBufferSource(); shipOn.buffer = shipBuf; shipOn.loop = true; shipOn.connect(shipGain); shipOn.start(); }
   if (shipGain) shipGain.gain.setTargetAtTime(want ? LOUD[set.music] * (S.level ?? 1) : 0, actx.currentTime, .6);
 }
-function voices(kinds) {
+function voices(kinds, soft = 1) {
   if (!set.music || document.hidden) return;
   kinds.filter(k => (MEDIA.voices?.[k] || []).length).slice(0, 3).forEach((k, i) => setTimeout(() => {
     const list = MEDIA.voices[k]; let s; do s = list[Math.floor(Math.random() * list.length)]; while (list.length > 1 && s === lastVoice[k]); lastVoice[k] = s;
-    const src = s.file || s, a = (voicePool[src] ||= new Audio(src)); a.volume = Math.min(1, LOUD[set.music] * (s.level ?? 1) * .8); a.currentTime = 0; a.play().catch(() => {});
+    const src = s.file || s, a = (voicePool[src] ||= new Audio(src)); a.volume = Math.min(1, LOUD[set.music] * (s.level ?? 1) * .8 * soft); a.currentTime = 0; a.play().catch(() => {});
   }, i * 900));
 }
 window.voices = voices;
