@@ -232,6 +232,7 @@ const Game = (() => {
   // Health is four states and nothing in between. A magazine is six, and nobody counts rounds.
   const HEALTH = ["Dead", "Critical", "Injured", "Healthy"], AMMO = ["Empty", "Very Low", "Low", "Half", "Used", "Full"];
   const MIL = "Major's authorization";
+  const OVR = "Command override";   // not a thing you find: the Bridge board, which lets go of the doors into Engineering once you get there
   // "an officer's cabin, bunk made with hospital corners" is the officer's cabin
   const roomName = s => { let n = words(s, 80).split(/[,;:.(\u2013\u2014]| - /)[0].replace(/[^\p{L}\p{N}' -]/gu, "").replace(/^(an?|the|some) /i, "").trim(); if (n.length > 28) n = n.slice(0, 29).replace(/\s+\S*$/, ""); return n; };
   // Something the player made and carries goes under "junk (what it is)". This is the part in the brackets, for sentences.
@@ -364,7 +365,7 @@ const Game = (() => {
   // of air, counted while they're somewhere without any, and it's full again as soon as they're back in air.
   const SUIT = "Space walk suit", AIR = 5, military = g => !g.keys.includes(SUIT) && g.body === "milarmor" && g.head === "helmet";
   const sealedUp = g => g.keys.includes(SUIT) || (military(g) && (g.thin || 0) < AIR);
-  const open = (g, t) => t && t.lock !== SEAL && (!t.lock || g.opened[K(t.x, t.y)] || (t.lock === MIL ? cleared(g) : t.lock === SUIT ? sealedUp(g) : g.keys.includes(t.lock)));
+  const open = (g, t) => t && t.lock !== SEAL && (!t.lock || g.opened[K(t.x, t.y)] || (t.lock === MIL ? cleared(g) : t.lock === SUIT ? sealedUp(g) : t.lock === OVR ? !!g.released : g.keys.includes(t.lock)));
   const present = g => g.major?.met && !g.major.dead && (g.major.with || (g.room !== null && g.major.room === g.room)) ? g.major : null;
   function sightline(ship, g, x, y) {
     const out = [[x, y]];
@@ -1570,7 +1571,7 @@ const Game = (() => {
       g.burnt.push(p.id); say("The rot goes up, shrinks back from the walls and comes down in strips. Whatever it was holding on to, it isn't any more."); return true;
     }
     // What a room has in it, by name, before any of it is picked up.
-    const holds = room => [...[...room.loot.filter(l => !(l in g.shift)), ...Object.keys(g.shift).filter(l => g.shift[l] === room.id), ...(g.finds[room.id] || []).map(f => f.what)].filter(l => !M || l !== "key:" + MIL)
+    const holds = room => [...[...room.loot.filter(l => !(l in g.shift)), ...Object.keys(g.shift).filter(l => g.shift[l] === room.id), ...(g.finds[room.id] || []).map(f => f.what)].filter(l => l !== "key:" + OVR && (!M || l !== "key:" + MIL))
       .map(l => l === "scrap" ? "a loose magazine" : l === "supplies" ? "a bandage" : l === "magazine" ? "a magazine for the pistol" : l.startsWith("med:") ? KIT[l.slice(4)].a : l.startsWith("item:") ? some(l.slice(5)) : "the " + l.slice(4)), ...(room.rare && !g.rare[room.id] && ITEM[room.rare] && room.rare !== "frame" ? [some(room.rare)] : [])];
     function stuck(room) {               // true if the rot still has hold of what's in here
       if (!rotAt(ship, g) || g.rotten[room.id] > 1) return false;
@@ -1584,7 +1585,7 @@ const Game = (() => {
     }
 
     function through(t, from) {          // stepping into a doorway between areas
-      if (!g.opened[K(t.x, t.y)]) { g.opened[K(t.x, t.y)] = 1; say(t.lock === MIL && !g.keys.includes(MIL) ? `The Major opens the door to ${beyond(ship, t, from)} with ${w.their} own authorization.` : `You open the door to ${beyond(ship, t, from)} with the ${t.lock === MIL ? "Major's access card" : t.lock === SUIT && !g.keys.includes(SUIT) ? "military suit sealed up, armor and helmet" : t.lock}.`); }
+      if (!g.opened[K(t.x, t.y)]) { g.opened[K(t.x, t.y)] = 1; say(t.lock === MIL && !g.keys.includes(MIL) ? `The Major opens the door to ${beyond(ship, t, from)} with ${w.their} own authorization.` : t.lock === OVR ? `The door to ${beyond(ship, t, from)} stands released. You go through.` : `You open the door to ${beyond(ship, t, from)} with the ${t.lock === MIL ? "Major's access card" : t.lock === SUIT && !g.keys.includes(SUIT) ? "military suit sealed up, armor and helmet" : t.lock}.`); }
       if (M?.with && !M.helmet && airless(ship, t) && from.area) { M.helmet = true; say(`The Major seals ${w.their} helmet and goes out with you.`); }
       const pals = g.survivors.filter(s => s.with), beasts = [g.dog?.with && !g.dog.dead && g.dog, g.hauler?.with && g.hauler].filter(Boolean);
       if (beasts.length && airless(ship, t) && from.area) {
@@ -1725,7 +1726,7 @@ const Game = (() => {
         if (goal.lock.startsWith("bolt:") && at === boltSide(ship, goal)) { g.opened[K(tx, ty)] = 1; look(ship, g); return say(`You draw the bolt. The door to ${to} is open now, and it stays open.`); }
         cut = true;
         if (goal.lock === SEAL) return say(`The door to ${to} is sealed for the storm. Nothing aboard opens it.`);
-        return say(goal.lock.startsWith("bolt:") ? `The door to ${to} is bolted from the other side.` : `The door to ${to} is locked. It takes the ${goal.lock}, and you don't have it.`);
+        return say(goal.lock.startsWith("bolt:") ? `The door to ${to} is bolted from the other side.` : goal.lock === OVR ? `The door to ${to} is held shut from the Bridge. Nothing down here opens it.` : `The door to ${to} is locked. It takes the ${goal.lock}, and you don't have it.`);
       }
       if (room && want.outside) { if (did) put(did + "."); return listen(room, entry || room.door, want.listen); }
       if (room) {
@@ -2198,7 +2199,7 @@ const Game = (() => {
           contractor();
           if (stuck(room)) return;
           ticks += 3; g.done.push(room.id);
-          const full = [], got = [...room.loot.filter(l => !(l in g.shift)), ...Object.keys(g.shift).filter(l => g.shift[l] === room.id), ...(g.finds[room.id] || []).map(f => f.what)].filter(l => !M || l !== "key:" + MIL).map(l => {
+          const full = [], got = [...room.loot.filter(l => !(l in g.shift)), ...Object.keys(g.shift).filter(l => g.shift[l] === room.id), ...(g.finds[room.id] || []).map(f => f.what)].filter(l => l !== "key:" + OVR && (!M || l !== "key:" + MIL)).map(l => {
             if (l === "scrap") return scrap();
             if (l === "supplies") { g.meds.bandage++; return "a bandage"; }
             if (l.startsWith("med:")) { const k = l.slice(4); g.meds[k] += k === "trauma" ? 3 : 1; return KIT[k].a; }
@@ -2321,6 +2322,11 @@ const Game = (() => {
 
     // ---------- in order ----------
     for (const e of g.groups) if (e.choir && e.n < e.choir) { e.n = e.choir; if (touching(g, e) || e.room === g.room) say("What you put down gets back up while the Choir screams."); }
+    // The command override. It's on the Bridge board and nowhere else, and being there is what it takes.
+    if (!g.released && !g.over && g.room !== null && ship.rooms[g.room].loot.includes("key:" + OVR)) {
+      g.released = true;
+      say(M && !M.dead && !M.turned && present(g) ? `The Major reaches across the command board and keys the override. Somewhere aft, the doors into Engineering let go.` : `The command board is still lit, and the Major's override is open on it. You key it. Somewhere aft, the doors into Engineering let go.`);
+    }
     mood(); gear();
     // The chip helps with fighting and with getting out of the way, and with nothing else. Wrong is still wrong.
     if (g.chip && !(g.chipDown >= g.turn) && want.skill >= 0 && (["attack", "shoot", "dodge", "hold"].includes(want.do) || want.push || ((want.do === "use" || want.go) && !["talk", "ask", "heal"].includes(want.do) && visible(ship, g).some(e => e.awake)))) { want.skill = Math.min(3, want.skill + 1); rolls.push("Combat chip: +1"); }
@@ -2552,7 +2558,7 @@ const Game = (() => {
       if (!open(g, t)) {
         const by = near.filter(n => far[n] !== undefined).sort((a, b) => far[a] - far[b])[0], side = boltSide(ship, t), at = side && far[K(side.x, side.y)], to = by && beyond(ship, t, ship.tiles[by]), here = at !== undefined && at !== null && by === K(side.x, side.y);
         const deep = by && ship.tiles[by].hall ? ", at the end of the long hall" : "";
-        if (by) list.push({ id: "d" + k, steps: (at ?? far[by]) + 1, shut: true, text: (t.lock.startsWith("bolt:") ? (here ? `bolted door to ${to}, the bolt is on this side` : at != null ? `door to ${to}, bolted from the other side, but there's a way round to it` : `door to ${to}, bolted from the other side`) : t.lock === SEAL ? `door to ${to}, sealed for the storm, and nothing aboard opens it` : `locked door to ${to}, takes the ${t.lock}`) + deep, x: t.x, y: t.y });
+        if (by) list.push({ id: "d" + k, steps: (at ?? far[by]) + 1, shut: true, text: (t.lock.startsWith("bolt:") ? (here ? `bolted door to ${to}, the bolt is on this side` : at != null ? `door to ${to}, bolted from the other side, but there's a way round to it` : `door to ${to}, bolted from the other side`) : t.lock === SEAL ? `door to ${to}, sealed for the storm, and nothing aboard opens it` : t.lock === OVR ? `locked door to ${to}, held shut from the Bridge` : `locked door to ${to}, takes the ${t.lock}`) + deep, x: t.x, y: t.y });
         continue;
       }
       if (!far[k]) continue;
@@ -2654,7 +2660,7 @@ const Game = (() => {
   // locks, health, the Major or a way out.
   const placeKey = (ship, g) => { fit(ship, g); if (g.room !== null) return "r" + g.room; const t = ship.tiles[K(g.x, g.y)]; return t.hall ? "h" + t.hall : "a" + t.area; };
   const HALLS = ["dark", "burning", "wreckage", "body"], SIDE = ["horde", "licker", "screamer", "boomer"];
-  const lootAt = (ship, g, id) => [...ship.rooms[id].loot.filter(l => !(l in g.shift)), ...Object.keys(g.shift).filter(l => g.shift[l] === id)];
+  const lootAt = (ship, g, id) => [...ship.rooms[id].loot.filter(l => !(l in g.shift) && l !== "key:" + OVR), ...Object.keys(g.shift).filter(l => g.shift[l] === id)];
   function offers(ship, g) {
     const key = placeKey(ship, g), r = g.room === null ? null : ship.rooms[g.room], t = ship.tiles[K(g.x, g.y)], a = r ? r.area : t.area, quiet = !visible(ship, g).length && !g.over;
     const inRun = new Set([...carried(g), ...ship.rooms.flatMap(o => o.loot), ...Object.values(g.finds).flat().map(f => f.what), ...Object.values(g.left).flat().map(l => l[0])].map(l => String(l).replace("item:", "")));

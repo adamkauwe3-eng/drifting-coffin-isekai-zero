@@ -102,7 +102,7 @@ HALLS 36-48 m | 14 in all
 1 - 2 | open
 1 or 2 - 3 | key Passenger keycard
 3 - 4 | key Medical keycard
-3 - 5 | key Engineering keycard
+3 - 5 | key Command override
 5 - 6 | key Cargo keycard
 6 - 7 | key Major's authorization
 7 - 8 | key Evacuation release
@@ -110,7 +110,7 @@ HALLS 36-48 m | 14 in all
 8 - 9 | key Space walk suit
 3 - 6 | bolted from 6
 3 - 8 | bolted from 8
-1 - 5 | key Engineering keycard | maybe
+1 - 5 | key Command override | maybe
 4 - 6 | key Cargo keycard | maybe
 6 - 8 | bolted from 8 | maybe
 7 - 9 | key Space walk suit | maybe
@@ -140,6 +140,7 @@ Halligan | 1 | in Engineering Access
 Military armory | 1 | in Detachment Barracks
 Military spread | 1
 Major's authorization | 1 | in Bridge
+Command override | 1 | in Bridge
 Rare find | 2 | in Dining Hall, Scanner Room, Machine Shop, Container Stacks or Cold Storage | easy 0 | hard 4 | nightmare 4
 Evacuation turns | 60
 Extra rooms | 8 | hard 10 | nightmare 10
@@ -159,7 +160,9 @@ Second doors | 24`;
 
   // The same ship when it carried twice the bosses: 2, 4, 5 and 5. A Normal run could eat four worms, which was never meant to be possible. Runs started on it stay on it.
   // The eighth rules kept all the military gear in the armory.
-  const EIGHTH_RULES = DEFAULT_RULES.split("\n").filter(l => !/^Military spread \|/.test(l)).join("\n");
+  // The ninth rules had the way into Engineering as a keycard lying somewhere aboard. Now it's the command override on the Bridge board.
+  const NINTH_RULES = DEFAULT_RULES.split("\n").filter(l => !/^Command override \|/.test(l)).join("\n").replace(/Command override/g, "Engineering keycard");
+  const EIGHTH_RULES = NINTH_RULES.split("\n").filter(l => !/^Military spread \|/.test(l)).join("\n");
   const SEVENTH_RULES = EIGHTH_RULES.replace(/^BOSSES .*$/m, "BOSSES 4 | easy 2 | hard 5 | nightmare 5");
   // The same ship before any room had two doors. Runs started on it stay on it.
   const SIXTH_RULES = SEVENTH_RULES.split("\n").filter(l => !/^Second doors \|/.test(l)).join("\n");
@@ -329,7 +332,8 @@ Extra items | 4`;
 
   // ---------- reading the rules ----------
   function parse(text) {
-    text = String(text ?? "").replace(/Command override/g, "Engineering keycard");   // the old name for that key. Overriding anything is the Major's, and nothing you can pick up
+    text = String(text ?? "");
+    if (!/^Command override\s*\|/m.test(text)) text = text.replace(/Command override/g, "Engineering keycard");   // rules from before the override was the Bridge's: there it was a card you found
     const areas = {}, halls = [], ship = {}, bosses = { lo: 0, hi: 0, by: {}, list: [] }, errors = [];
     // "| easy 3 | hard 5 | nightmare 7" on the end of a line gives those their own number
     const own = (parts, at) => Object.fromEntries(parts.map(p => { const m = /^(easy|hard|nightmare)\s+(\d+)(?:\s*-\s*(\d+))?$/i.exec(p); if (!m) errors.push(at + `"${p}" isn't something I can read. Try easy 3 or hard 5.`); return m && [m[1].toLowerCase(), [+m[2], +(m[3] ?? m[2])]]; }).filter(Boolean));
@@ -852,7 +856,7 @@ Extra items | 4`;
     return bad;
   }
 
-  return { DEFAULT_RULES, FIRST_RULES, SECOND_RULES, THIRD_RULES, FOURTH_RULES, FIFTH_RULES, SIXTH_RULES, SEVENTH_RULES, EIGHTH_RULES, POOL, METRES, AREAS, generate, check, tally, parse, limits, dice, key };
+  return { DEFAULT_RULES, FIRST_RULES, SECOND_RULES, THIRD_RULES, FOURTH_RULES, FIFTH_RULES, SIXTH_RULES, SEVENTH_RULES, EIGHTH_RULES, NINTH_RULES, POOL, METRES, AREAS, generate, check, tally, parse, limits, dice, key };
 })();
 if (typeof module !== "undefined") module.exports = Ship;
 export default Ship;

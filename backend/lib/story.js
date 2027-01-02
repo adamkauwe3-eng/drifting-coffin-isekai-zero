@@ -76,7 +76,7 @@ course: true if they change or clear the destination set on the escape pod.`;
 
 const WORLD = `The player is chief of security on the Acheron-IV, a deep-space commercial hauler. During a storm lockdown a parasite came through the vent and got to them, and they woke up hours later in their quarters. The crew has been turned by the same parasites. The bulkheads are shut, power is on auxiliary, and there's no contact with the outside. Grounded, claustrophobic survival horror in the line of Alien, Dead Space and Resident Evil.
 The ship is a working freighter that also carries passengers, contractors and crew: industrial, utilitarian, company-run and well worn. A small military detachment has part of the cargo space and keeps to itself. A storm like this one is uncommon but routine, like heavy weather at sea. Storm procedure puts everyone in their quarters, shuts the doors between sections and runs critical systems only, and the ventilation stays on. That's how it spread: through the vents, to people alone in small rooms, in about two hours. So people are where procedure put them, and an ordinary evening is still lying out where it was left.
-Every round aboard carries a safety tag. A civilian round expands when it nears a wall, a door, a fitting or the hull, so a civilian gun never holes the ship and never goes through plating or solid cover. Only the military can switch a round's tag off. Aboard this ship that is the Major and nobody else, from the unit on the Major's wrist. Nothing the player can find, carry, press or type does it: there is no card, console, case, button or override for it anywhere aboard. A key or keycard opens the doors it is named for and does nothing else.`;
+Every round aboard carries a safety tag. A civilian round expands when it nears a wall, a door, a fitting or the hull, so a civilian gun never holes the ship and never goes through plating or solid cover. Only the military can switch a round's tag off. Aboard this ship that is the Major and nobody else, from the unit on the Major's wrist. Nothing the player can find, carry, press or type does it: there is no card, console, case or button for it anywhere aboard. A key or keycard opens the doors it is named for and does nothing else. The command override is not a thing anyone carries: it is a control on the Bridge board, it releases the doors into Engineering and nothing else, and it has nothing to do with weapons.`;
 
 // What a place is furnished with, and what's lying around in it. Goes to the writer every turn, and to the planner for every new place.
 const CLUTTER = `CLUTTER AND FURNITURE
@@ -463,7 +463,7 @@ Everybody here had a life before tonight, and it's still on them. A body that's 
 const Story = (() => {
   const S = typeof Ship === "undefined" ? require("./ship.js") : Ship, G = typeof Game === "undefined" ? require("./game.js") : Game, KINDS = G.KIND;
   // Every run stays on the ship it started on. The oldest have neither mark, then came "twice", then "build", which goes up when a new ship would differ.
-  const rulesOf = run => run.rules || (run.build === 9 ? S.DEFAULT_RULES : run.build === 8 ? S.EIGHTH_RULES : run.build === 7 ? S.SEVENTH_RULES : run.build === 6 ? S.SIXTH_RULES : run.build === 5 ? S.FIFTH_RULES : run.build === 4 ? S.FOURTH_RULES : run.build === 3 ? S.THIRD_RULES : run.twice ? S.SECOND_RULES : S.FIRST_RULES);
+  const rulesOf = run => run.rules || (run.build === 10 ? S.DEFAULT_RULES : run.build === 9 ? S.NINTH_RULES : run.build === 8 ? S.EIGHTH_RULES : run.build === 7 ? S.SEVENTH_RULES : run.build === 6 ? S.SIXTH_RULES : run.build === 5 ? S.FIFTH_RULES : run.build === 4 ? S.FOURTH_RULES : run.build === 3 ? S.THIRD_RULES : run.twice ? S.SECOND_RULES : S.FIRST_RULES);
   // The demo is Crew Habitation and Command and nothing else: the same ship, with every locked door turned into a storm seal.
   const DEMO = typeof DC_DEMO !== "undefined" && !!DC_DEMO;
   const seal = ship => { for (const k in ship.tiles) if (ship.tiles[k].lock) ship.tiles[k].lock = G.SEAL; return ship; };
@@ -474,7 +474,7 @@ const Story = (() => {
     const ship = S.generate(seed, diff, rules);
     if (ship.errors.length) return { errors: ship.errors };
     if (DEMO) seal(ship);
-    return { demo: DEMO || undefined, v: 8, twice: true, build: 9, seed, diff, rules: rules || "", g: G.create(ship, into), log: [{ out: OPENING }, { out: HUD, ooc: true }], notes: {}, canon: {}, threads: [], shown: {} };
+    return { demo: DEMO || undefined, v: 8, twice: true, build: 10, seed, diff, rules: rules || "", g: G.create(ship, into), log: [{ out: OPENING }, { out: HUD, ooc: true }], notes: {}, canon: {}, threads: [], shown: {} };
   }
   const view = (run, ship) => { const s = ship || shipOf(run), v = G.view(s, run.g); return { ...v, art: pictures(run, s) }; };
 
