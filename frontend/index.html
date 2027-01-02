@@ -530,7 +530,8 @@ svg .reg{font-family:var(--logo);font-weight:400;text-anchor:start}
 #scene{grid-row:3;position:relative;inset:auto;z-index:-1;height:clamp(150px,30dvh,300px);margin-top:6px;transition:height .25s,margin .25s,opacity .25s;background:none;pointer-events:auto;cursor:zoom-in}
 #play.nopic #scene{display:none}
 /* the story can be pulled up over the picture, and let back down */
-#play.spread:not(.viewing) #scene{height:0;margin-top:0;opacity:0;pointer-events:none}#play.spread:not(.viewing) #log{margin-top:0;padding-top:38px}
+#play.spread:not(.viewing) #scene{grid-row:3/5;grid-column:1;height:auto;pointer-events:none}#play.spread:not(.viewing) #scene::after{background:linear-gradient(var(--plate),#0000 8%,#0000 90%,var(--plate))}
+#play.spread:not(.viewing) #log{grid-row:3/5;margin-top:6px;padding-top:38px;background:#0B0D0CC4;text-shadow:0 1px 3px #0B0D0C,0 0 2px #0B0D0C}#play.spread #fold{grid-row:3}
 #fold{grid-row:4;grid-column:1;align-self:start;justify-self:start;z-index:1;display:grid;place-items:center;width:46px;min-height:26px;margin:-13px 0 0 12px;padding:0;border:1px solid #3A403B;border-radius:13px;background:var(--plate);color:var(--hot)}
 #fold svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}#play.spread #fold svg{transform:rotate(180deg)}
 #play.spread #fold{margin-top:3px}#play.nopic #fold,#play.viewing #fold{display:none}
@@ -562,7 +563,7 @@ svg .reg{font-family:var(--logo);font-weight:400;text-anchor:start}
 @media(min-width:900px){
 #play{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 372px}#bar{grid-area:1/1/2/3;padding-right:80px}
 #top{grid-area:2/2/5/3;grid-template:auto 300px auto auto minmax(0,1fr)/minmax(0,1fr);padding:6px 14px 14px 0}#loc{flex-direction:column;align-items:flex-start}
-#scene{grid-area:2/1/3/2;height:clamp(200px,36dvh,400px);margin-top:0}#fold{grid-area:3/1/4/2;margin-left:40px}#log{grid-area:3/1/4/2;padding:44px 40px 36px}#ask{grid-area:4/1/5/2;padding:12px 40px 18px}.gt{left:54px;bottom:33px}}
+#scene{grid-area:2/1/3/2;height:clamp(200px,36dvh,400px);margin-top:0}#fold{grid-area:3/1/4/2;margin-left:40px}#play.spread:not(.viewing) #scene{grid-area:2/1/4/2}#play.spread:not(.viewing) #log{grid-area:2/1/4/2}#play.spread #fold{grid-area:2/1/3/2}#log{grid-area:3/1/4/2;padding:44px 40px 36px}#ask{grid-area:4/1/5/2;padding:12px 40px 18px}.gt{left:54px;bottom:33px}}
 </style>
 <main id="play" class="nopic">
   <div id="scene" aria-hidden="true"><div id="backs"></div><div id="cast"></div><div id="veil"></div></div>
