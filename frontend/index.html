@@ -36,13 +36,14 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
 </style>
 <style>
 /* The main menu: the same evacuation plan at night, seen from outside. One palette in both themes. */
+#menu .sheet{text-shadow:0 1px 3px #000c,0 0 10px #0009}#m-home nav #go-on{text-shadow:none}
 #fx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;transition:opacity .5s}#fx i{position:absolute;inset:0;opacity:0;background:center/cover no-repeat}
-#fx .bg{filter:brightness(.36) saturate(.75);transition:opacity 2.6s ease-in-out}#fx .bg.on{opacity:1}
-#fx b{position:absolute;inset:0;background:linear-gradient(#0B0D0C99,#0B0D0C33 22%,#0B0D0C66 48%,#0B0D0Ccc 78%)}
-#menu:has(#m-home[hidden]) #fx b{background:#0B0D0C8c}
+#fx .bg{filter:brightness(.54) saturate(.8);transition:opacity 2.6s ease-in-out}#fx .bg.on{opacity:1}
+#fx b{position:absolute;inset:0;background:radial-gradient(ellipse 75% 60% at 50% 45%,#0B0D0C00 0,#0B0D0C33 45%,#0B0D0C8c 80%,#0B0D0Cbf 100%)}
+#menu:has(#m-home[hidden]) #fx b{background:linear-gradient(#0B0D0C4d,#0B0D0C4d),radial-gradient(ellipse 75% 60% at 50% 45%,#0B0D0C00 0,#0B0D0C33 45%,#0B0D0C8c 80%,#0B0D0Cbf 100%)}
 #fx-red,#fx-gun{background-image:var(--glow),var(--pic,none)!important;background-size:cover!important;background-position:center,var(--at,center)!important}
-#fx-red{--glow:radial-gradient(70vmax 60vmax at var(--x,0%) var(--y,30%),#ff1c1c8c,#d0101040 45%,#0000 70%);background-blend-mode:normal;filter:sepia(1) saturate(7) hue-rotate(-38deg) brightness(.95);-webkit-mask-image:radial-gradient(95vmax 80vmax at var(--x,0%) var(--y,30%),#000 12%,#0000 72%);mask-image:radial-gradient(95vmax 80vmax at var(--x,0%) var(--y,30%),#000 12%,#0000 72%)}
-#fx-gun{--glow:radial-gradient(46vmax 46vmax at var(--x,100%) var(--y,0%),#fff3d0b0,#ffb45a4d 30%,#0000 66%);filter:brightness(1.35) sepia(.3);-webkit-mask-image:radial-gradient(85vmax 85vmax at var(--x,100%) var(--y,0%),#000 10%,#0000 74%);mask-image:radial-gradient(85vmax 85vmax at var(--x,100%) var(--y,0%),#000 10%,#0000 74%)}
+#fx-red{--glow:radial-gradient(80vmax 70vmax at var(--x,0%) var(--y,30%),#ff2020d9,#e0101080 40%,#0000 72%);filter:sepia(1) saturate(8) hue-rotate(-38deg) brightness(1.25);-webkit-mask-image:radial-gradient(105vmax 90vmax at var(--x,0%) var(--y,30%),#000 15%,#0000 75%);mask-image:radial-gradient(105vmax 90vmax at var(--x,0%) var(--y,30%),#000 15%,#0000 75%)}
+#fx-gun{--glow:radial-gradient(55vmax 55vmax at var(--x,100%) var(--y,0%),#fff6dcf2,#ffbe6e99 30%,#0000 68%);filter:brightness(1.7) sepia(.3);-webkit-mask-image:radial-gradient(95vmax 95vmax at var(--x,100%) var(--y,0%),#000 12%,#0000 76%);mask-image:radial-gradient(95vmax 95vmax at var(--x,100%) var(--y,0%),#000 12%,#0000 76%)}
 #fx-dim{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:#000}
 #menu{--glow:var(--green);position:fixed;inset:0;z-index:5;overflow:hidden auto;overscroll-behavior:contain;background:#090E0B;color:var(--text)}
 .sky{position:fixed;inset:0;overflow:hidden;pointer-events:none}
@@ -126,7 +127,7 @@ button.main{background:var(--hot);color:var(--dark)}button:disabled{opacity:.5;c
 @media(max-height:560px){#menu #m-home h2{font-size:34px}}
 </style>
 <section id="menu" aria-label="Main menu">
-  <div id="fx" aria-hidden="true"><i class="bg"></i><i class="bg"></i><i id="fx-red"></i><i id="fx-gun"></i><b></b></div><i id="fx-dim" aria-hidden="true"></i>
+  <div id="fx" aria-hidden="true"><i class="bg"></i><i class="bg"></i><b></b><i id="fx-red"></i><i id="fx-gun"></i></div><i id="fx-dim" aria-hidden="true"></i>
   <div class="sky" id="sky" aria-hidden="true"><svg id="adrift"></svg></div>
   <div class="sheet" id="m-home">
     <header id="m-top"><button id="m-back" aria-label="Back to the game" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button><p id="sys"></p><i aria-hidden="true"></i></header>
@@ -1481,7 +1482,7 @@ if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
   const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion:reduce)"), M = typeof MEDIA !== "undefined" ? MEDIA : {};
   const fx = $("fx"), red = $("fx-red"), gun = $("fx-gun"), dim = $("fx-dim"), layers = [...fx.querySelectorAll(".bg")], rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   const up = () => !$("menu").hidden && !document.hidden && $("card").hidden && $("film").hidden;
-  const lit = () => up() && !calm.matches && (window.menuFx?.() ?? true);
+  const lit = () => up() && !calm.matches;
   const again = (fn, a, b) => setTimeout(() => { if (lit()) fn(); again(fn, a, b); }, rnd(a, b) * 1000);
   // the pictures: every room and hall, and every enemy met in its place, shuffled, a new one about every ten seconds
   const pics = []; const add = p => { if (!p) return; if (Array.isArray(p)) return p.forEach(add); const f = p.file || p; if (typeof f === "string" && !pics.some(q => q.f === f)) pics.push({ f, x: p.x ?? 50 }); };
